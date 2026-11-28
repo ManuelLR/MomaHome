@@ -1,7 +1,7 @@
 version: "2.4"
 services:
   common_db:
-    image: postgres:16.10-alpine
+    image: postgres:16.16-alpine
     restart: unless-stopped
     shm_size: 128mb
     environment:
@@ -19,7 +19,7 @@ services:
     networks:
       - internal
   wallabag:
-    image: wallabag/wallabag:2.6.17
+    image: wallabag/wallabag:2.6.19
     restart: unless-stopped
     # 1. Run the container
     # 2. Install wallabag: docker-compose exec wallabag bin/console --env=prod wallabag:install -n
