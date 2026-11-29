@@ -2,7 +2,7 @@
 # Nightly off-site backup to O2 Cloud: restic in Docker, run by cron as root
 # (install.sh writes the cron entry). Reads it top to bottom:
 #
-#   1. Sundays only: apply the retention and verify part of the data.
+#   1. Sundays only: verify part of the data, then apply the retention.
 #   2. Back up the BACKUP_SRC_* paths from .env and the system configuration
 #      (OS_PATHS, seen under /os in the container).
 #
@@ -89,8 +89,16 @@ done
 # restorable.
 
 # Retention runs before the backup, never after it: O2 lists new uploads a few
-# seconds late, and a prune must not miss tonight's index.
+# seconds late, and a prune must not miss tonight's index. For the same reason
+# the check runs before the prune, not right after it: it would not yet see the
+# index the prune just wrote and report its blobs as missing. It also keeps a
+# damaged repository from being pruned. Next Sunday's check covers this prune.
 if [ "$(date +%u)" = 7 ]; then
+    # A different 1/52 of the data each week: everything once a year.
+    week=$((10#$(date +%V)))
+    restic check --retry-lock 2h \
+        --read-data-subset "$(( (week - 1) % 52 + 1 ))/52" || fail "check"
+
     restic forget --prune --retry-lock 2h \
         --keep-daily "$KEEP_DAILY" \
         --keep-weekly "$KEEP_WEEKLY" \
@@ -101,11 +109,6 @@ if [ "$(date +%u)" = 7 ]; then
     # TODO: empty O2's trash (`rclone cleanup o2:`). Pruned packs stay there and
     # count against the quota, but it is also the safety net if a prune ever
     # deletes a pack it should not have. By hand for now.
-
-    # A different 1/52 of the data each week: everything once a year.
-    week=$((10#$(date +%V)))
-    restic check --retry-lock 2h \
-        --read-data-subset "$(( (week - 1) % 52 + 1 ))/52" || fail "check"
 fi
 
 # Exit code 3 (snapshot saved, some file unreadable) also counts as a failure.
