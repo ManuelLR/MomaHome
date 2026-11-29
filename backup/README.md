@@ -30,10 +30,13 @@ It complements the local backup to an external disk, which it does not touch.
    lock is released by the kernel when that run ends or dies, so it cannot go
    stale; if a run hangs past `STUCK_AFTER_HOURS` (96 h), each skipped night
    mails a warning.
-2. **Sundays:** `forget --prune` with the retention in `.env` (30 daily, 26
-   weekly, 36 monthly, all yearly), then `check` of a different 1/52 of the data
-   each week. It runs *before* the backup because O2 lists new uploads a few
-   seconds late, and a prune must not miss tonight's data.
+2. **Sundays:** `check` of a different 1/52 of the data each week, then
+   `forget --prune` with the retention in `.env` (30 daily, 26 weekly, 36
+   monthly, all yearly). Both run *before* the backup because O2 lists new
+   uploads a few seconds late, and a prune must not miss tonight's data. The
+   check goes first for the same reason: right after a prune it would not yet
+   see the new index and report missing blobs. It also stops a damaged
+   repository from being pruned; next Sunday's check covers this prune.
 3. `restic backup` of the three `BACKUP_SRC_*` paths and of the system
    configuration: `/etc`, `/root`, `/usr/local`, `/opt`, `/var/spool/cron` and
    `/boot/efi`. These are the files of the system itself, which are not under
