@@ -41,7 +41,7 @@ services:
       - CROWDSEC_BOUNCER_KEY=${CROWDSEC_BOUNCER_KEY:?Define CROWDSEC_BOUNCER_KEY in .env}
 
   crowdsec:
-    image: crowdsecurity/crowdsec:v1.8.2
+    image: crowdsecurity/crowdsec:v1.8.3
     restart: unless-stopped
     # Image entrypoint plus busybox crond for the hub update every 12 h
     # (crowdsec/crontab). docker_start.sh still execs crowdsec as PID 1.
