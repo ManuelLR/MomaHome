@@ -5,7 +5,7 @@ services:
     # Published image, pinned so Renovate can track new releases.
     # This "pets" folder groups pet-related services; add more as siblings.
     # renovatebot: datasource=github-releases depName=davefatkin/EinVault
-    image: ghcr.io/davefatkin/einvault:1.14.0
+    image: ghcr.io/davefatkin/einvault:1.17.0
     restart: unless-stopped
     # Hardening recommended by upstream (docker-compose.prod.yml).
     user: "1000:1000"
