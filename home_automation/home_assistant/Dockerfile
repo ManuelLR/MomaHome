@@ -1,4 +1,4 @@
-FROM ghcr.io/home-assistant/home-assistant:2026.11.3
+FROM ghcr.io/home-assistant/home-assistant:2026.12.1
 
 ##### Pending tasks
 # - Redo all scripts/automations with the news if/else/then, for each, continue on error, parallelize
@@ -13,7 +13,7 @@ FROM ghcr.io/home-assistant/home-assistant:2026.11.3
 ENV \
     ## DOCU: https://docs.renovatebot.com/modules/manager/regex/#advanced-capture && https://docs.renovatebot.com/presets-regexManagers/
       # renovatebot: datasource=github-releases depName=thomasloven/hass-browser_mod versioning=semver
-    CUSTOM_COMPONENT_BROWSER_MOD_VERSION=v3.4.2 \
+    CUSTOM_COMPONENT_BROWSER_MOD_VERSION=v3.5.0 \
       # renovatebot: datasource=github-releases depName=leikoilja/ha-google-home
     CUSTOM_COMPONENT_GOOGLE_HOME_VERSION=v1.18.0 \
       # renovatebot: datasource=github-releases depName=PiotrMachowski/Home-Assistant-custom-components-Xiaomi-Cloud-Map-Extractor
@@ -33,7 +33,7 @@ ENV \
       # renovatebot: datasource=github-releases depName=eigger/hass-gicisky
     CUSTOM_COMPONENT_GICISKY_VERSION=5.5.0 \
       # renovatebot: datasource=github-releases depName=sca075/mqtt_vacuum_camera
-    CUSTOM_COMPONENT_MQTT_VACUUM_CAMERA_VERSION=2026.11.0 \
+    CUSTOM_COMPONENT_MQTT_VACUUM_CAMERA_VERSION=2026.12.0 \
       # renovatebot: datasource=github-releases depName=agittins/bermuda versioning=semver
     CUSTOM_COMPONENT_BERMUDA_VERSION=v0.8.7 \
       # renovatebot: datasource=github-tags depName=SnarfNL/HA_MistralAI versioning=loose
@@ -53,7 +53,7 @@ ENV \
       # renovatebot: datasource=github-releases depName=DurgNomis-drol/google_home_timers_card
     CUSTOM_CARD_GOOGLE_HOME_TIMERS_VERSION=v0.2.0 \
       # renovatebot: datasource=github-releases depName=piitaya/lovelace-mushroom
-    CUSTOM_CARD_MUSHROOM_VERSION=v5.3.0
+    CUSTOM_CARD_MUSHROOM_VERSION=v5.4.0
 
 ENV \
     CUSTOM_CARD_XIAOMI_VACUUM_MAP_PATH=/local/external-cards/xiaomi-vacuum-map-card.js?version=${CUSTOM_CARD_XIAOMI_VACUUM_MAP_VERSION} \
