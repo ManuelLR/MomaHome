@@ -1,4 +1,4 @@
-FROM jbarlow83/ocrmypdf:v17.14.2
+FROM jbarlow83/ocrmypdf:v17.15.1
 
 RUN apt install tesseract-ocr-spa
 
