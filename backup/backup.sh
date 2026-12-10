@@ -106,6 +106,12 @@ if [ "$(date +%u)" = 7 ]; then
         --keep-yearly "$KEEP_YEARLY" \
         --max-unused "$PRUNE_MAX_UNUSED" || fail "forget/prune"
 
+    # Give O2 time to list the index the prune just wrote. Without it the
+    # backup cannot load its parent snapshot, reads every file again and
+    # reports an error.
+    summary "prune done, waiting 15 min before the backup"
+    sleep 900
+
     # TODO: empty O2's trash (`rclone cleanup o2:`). Pruned packs stay there and
     # count against the quota, but it is also the safety net if a prune ever
     # deletes a pack it should not have. By hand for now.

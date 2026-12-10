@@ -36,7 +36,9 @@ It complements the local backup to an external disk, which it does not touch.
    uploads a few seconds late, and a prune must not miss tonight's data. The
    check goes first for the same reason: right after a prune it would not yet
    see the new index and report missing blobs. It also stops a damaged
-   repository from being pruned; next Sunday's check covers this prune.
+   repository from being pruned; next Sunday's check covers this prune. The
+   backup then waits 15 minutes, so that it sees the index the prune wrote and
+   can use the previous snapshot as its parent.
 3. `restic backup` of the three `BACKUP_SRC_*` paths and of the system
    configuration: `/etc`, `/root`, `/usr/local`, `/opt`, `/var/spool/cron` and
    `/boot/efi`. These are the files of the system itself, which are not under
