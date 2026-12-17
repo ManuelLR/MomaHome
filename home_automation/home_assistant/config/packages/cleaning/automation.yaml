@@ -308,6 +308,7 @@
           - service: script.cleaning_telegram_reply
             data:
               callback_id: "{{ trigger.event.data.id }}"
+              pressed_by: "{{ trigger.event.data.from_first }}"
               chat_id: "{{ trigger.event.data.chat_id }}"
               message_id: "{{ trigger.event.data.message.message_id if trigger.event.data.message else 0 }}"
               answer: "Started at {{ start_hm }}"
@@ -318,6 +319,7 @@
           - service: script.cleaning_telegram_reply
             data:
               callback_id: "{{ trigger.event.data.id }}"
+              pressed_by: "{{ trigger.event.data.from_first }}"
               chat_id: "{{ trigger.event.data.chat_id }}"
               message_id: "{{ trigger.event.data.message.message_id if trigger.event.data.message else 0 }}"
               answer: "No longer applies: the cleaning visit is {{ status }}"
@@ -348,6 +350,7 @@
           - service: script.cleaning_telegram_reply
             data:
               callback_id: "{{ trigger.event.data.id }}"
+              pressed_by: "{{ trigger.event.data.from_first }}"
               chat_id: "{{ trigger.event.data.chat_id }}"
               message_id: "{{ trigger.event.data.message.message_id if trigger.event.data.message else 0 }}"
               answer: "Finished at {{ end_hm }}"
@@ -356,6 +359,7 @@
           - service: script.cleaning_telegram_reply
             data:
               callback_id: "{{ trigger.event.data.id }}"
+              pressed_by: "{{ trigger.event.data.from_first }}"
               chat_id: "{{ trigger.event.data.chat_id }}"
               message_id: "{{ trigger.event.data.message.message_id if trigger.event.data.message else 0 }}"
               answer: "No longer applies: the cleaning visit is {{ status }}"
@@ -386,6 +390,7 @@
           - service: script.cleaning_telegram_reply
             data:
               callback_id: "{{ trigger.event.data.id }}"
+              pressed_by: "{{ trigger.event.data.from_first }}"
               chat_id: "{{ trigger.event.data.chat_id }}"
               message_id: "{{ trigger.event.data.message.message_id if trigger.event.data.message else 0 }}"
               answer: 'Departure discarded'
@@ -394,6 +399,7 @@
           - service: script.cleaning_telegram_reply
             data:
               callback_id: "{{ trigger.event.data.id }}"
+              pressed_by: "{{ trigger.event.data.from_first }}"
               chat_id: "{{ trigger.event.data.chat_id }}"
               message_id: "{{ trigger.event.data.message.message_id if trigger.event.data.message else 0 }}"
               answer: 'No longer applies: the cleaning visit is already closed'
@@ -411,6 +417,7 @@
       - service: script.cleaning_telegram_reply
         data:
           callback_id: "{{ trigger.event.data.id }}"
+          pressed_by: "{{ trigger.event.data.from_first }}"
           chat_id: "{{ trigger.event.data.chat_id }}"
           message_id: "{{ trigger.event.data.message.message_id if trigger.event.data.message else 0 }}"
           answer: 'Ignored'

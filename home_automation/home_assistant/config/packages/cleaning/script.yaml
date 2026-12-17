@@ -83,7 +83,7 @@
             🧺 Remember the rags laundry.
 
   # Helper for the Telegram callbacks: answers the callback (small toast) and replaces
-  # the pressed message text (which also removes its buttons).
+  # the message text in every chat it was sent to (which also removes its buttons).
   # Pass plain fields, never the whole trigger.event.data: the real event contains
   # python-telegram-bot enums (e.g. MessageEntityType.BOLD) and is rendered as a string.
   # Always call it as the last step: a Telegram failure must not block anything.
@@ -115,6 +115,11 @@
         selector:
           text:
             multiline: true
+      pressed_by:
+        description: "trigger.event.data.from_first"
+        required: false
+        selector:
+          text:
     sequence:
       - service: telegram_bot.answer_callback_query
         continue_on_error: true
@@ -123,10 +128,11 @@
           message: "{{ answer }}"
       - if: "{{ new_text is defined and new_text | length > 0 and (message_id | int(0)) > 0 }}"
         then:
-          - service: telegram_bot.edit_message
+          # Same text in every chat the message was sent to (packages/telegram)
+          - service: script.telegram_edit_message
             continue_on_error: true
             data:
               chat_id: "{{ chat_id }}"
               message_id: "{{ message_id | int }}"
-              message: "{{ new_text }}"
-              parse_mode: plain_text
+              message: >-
+                {{ new_text | trim }}{{ ('\n\n👤 ' ~ pressed_by) if pressed_by is defined and pressed_by else '' }}
