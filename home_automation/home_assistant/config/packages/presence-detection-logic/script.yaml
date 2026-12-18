@@ -193,3 +193,17 @@
       # Call the appropriate telegram_bot service dynamically
       - service: "{{ service_to_use }}"
         data: "{{ telegram_data }}"
+        response_variable: sent
+
+      # Remember the copies of a message with buttons sent to several chats, so pressing
+      # a button can update all of them (sensor.telegram_shared_messages, packages/telegram)
+      - if: "{{ inline_keyboard is defined and inline_keyboard and (sent.chats | default([]) | length) > 1 }}"
+        then:
+          - event: telegram_notify_sent
+            event_data:
+              messages: >
+                {% set ns = namespace(items=[]) %}
+                {% for chat in sent.chats %}
+                  {% set ns.items = ns.items + [[chat.chat_id | int, chat.message_id | int]] %}
+                {% endfor %}
+                {{ ns.items }}

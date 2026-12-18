@@ -1,0 +1,16 @@
+# template:
+  # Copies of the same Telegram message sent to several chats (one group per
+  # script.telegram_notify call with buttons). script.telegram_edit_message uses it to
+  # edit every copy when someone presses a button, so all chats see the same result.
+  # Trigger-based: the attribute survives restarts. Only the last 50 groups are kept.
+  - trigger:
+      - trigger: event
+        event_type: telegram_notify_sent
+    sensor:
+      - name: Telegram shared messages
+        unique_id: telegram_shared_messages
+        default_entity_id: sensor.telegram_shared_messages
+        icon: mdi:message-badge-outline
+        state: "{{ ((this.attributes.groups | default([])) + [trigger.event.data.messages])[-50:] | length }}"
+        attributes:
+          groups: "{{ ((this.attributes.groups | default([])) + [trigger.event.data.messages])[-50:] }}"

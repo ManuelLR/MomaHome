@@ -1,0 +1,56 @@
+# script:
+  # Edits a message in every chat it was sent to by script.telegram_notify
+  # (see sensor.telegram_shared_messages), not only in the chat whose button was pressed.
+  # Replacing the text also removes the buttons. If the message is not a known shared
+  # one (e.g. sent before this existed), only that chat is edited.
+  # Pass plain fields: the callback event contains python-telegram-bot enums.
+  telegram_edit_message:
+    alias: "Telegram Edit Message (all copies)"
+    mode: parallel
+    fields:
+      chat_id:
+        description: "trigger.event.data.chat_id"
+        required: true
+        selector:
+          text:
+      message_id:
+        description: "trigger.event.data.message.message_id"
+        required: true
+        selector:
+          text:
+      message:
+        required: true
+        selector:
+          text:
+            multiline: true
+      parse_mode:
+        required: false
+        default: plain_text
+        selector:
+          select:
+            options:
+              - "markdown"
+              - "markdownv2"
+              - "html"
+              - "plain_text"
+    variables:
+      pressed: "{{ [chat_id | int(0), message_id | int(0)] }}"
+      copies: >
+        {% set ns = namespace(found=[]) %}
+        {% for group in state_attr('sensor.telegram_shared_messages', 'groups') or [] %}
+          {% if pressed in group %}{% set ns.found = group %}{% endif %}
+        {% endfor %}
+        {{ ns.found if ns.found else [pressed] }}
+    sequence:
+      - condition: template
+        value_template: "{{ pressed[0] != 0 and pressed[1] > 0 }}"
+      - repeat:
+          for_each: "{{ copies }}"
+          sequence:
+            - service: telegram_bot.edit_message
+              continue_on_error: true
+              data:
+                chat_id: "{{ repeat.item[0] }}"
+                message_id: "{{ repeat.item[1] }}"
+                message: "{{ message }}"
+                parse_mode: "{{ parse_mode | default('plain_text') }}"

@@ -32,7 +32,9 @@ On close (`script.cleaning_finalize`) the visit is written to `calendar.cleaning
 `input_boolean.cleaning_rags_laundry_reminder` (packages/reminders) is turned on and a
 summary is sent. The reminder is shown in *Cosas encendidas* and on the entrance e-ink
 label, and is turned off by hand (not when the washing machine starts, since another
-load may go first). Telegram messages use `target_person: auto` (whoever is at home).
+load may go first). Telegram messages use `target_person: auto` (whoever is at home). When someone answers
+a button, the message is updated with the same text in every chat it was sent to, with
+who answered (`script.telegram_edit_message`, packages/telegram).
 
 `input_select.cleaning_status` is the single source of truth: any state other than `Idle`
 means a visit is expected or in progress. Use it as condition in any automation that must
