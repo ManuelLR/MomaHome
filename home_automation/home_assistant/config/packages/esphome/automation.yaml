@@ -48,35 +48,45 @@
             {% endif %}
           source_type: "bluetooth_le"
 
-  # On HA restart, legacy device_trackers created by device_tracker.see lose their state
-  # (no persistence across restarts). This automation re-syncs them once ESPHome has
-  # reconnected and the binary sensors report a definitive state, so person entities
-  # recover quickly from unknown.
-  # If ESPHome takes longer than 2 min to connect, AUT-Update presence handles it
-  # automatically once automations are loaded and the next state_changed event fires.
-  - alias: AUT-Sync man-005 presence trackers on HA start
+  # A tracker updated through device_tracker.see with a location_name keeps it until the next
+  # call (it never goes stale), and a person stays 'home' while ANY of its trackers says so.
+  # So with man-005 unplugged, a stuck 'home' silently overrides whatever Bermuda reports.
+  # This automation re-syncs the trackers from the binary sensors:
+  #  - on HA start and on automations reload, once ESPHome has had 2 min to connect
+  #  - when man-005 has been unavailable for 5 min (long enough to ignore a reboot)
+  # Without a definitive state the tracker becomes 'unknown', which person ignores.
+  # When the board comes back, AUT-Update presence takes over again.
+  - alias: AUT-Sync man-005 presence trackers
     id: 'aut_sync_man005_presence_on_start'
     mode: single
+    max_exceeded: silent
     triggers:
       - platform: homeassistant
         event: start
+      - platform: event
+        event_type: automation_reloaded
+      - platform: state
+        entity_id:
+          - binary_sensor.man_005_tile_llaves_manolo
+          - binary_sensor.man_005_tile_llaves_monica
+        to: 'unavailable'
+        for: '00:05:00'
     actions:
-      - wait_template: >
-          {{ states('binary_sensor.man_005_tile_llaves_manolo') in ['on', 'off']
-             and states('binary_sensor.man_005_tile_llaves_monica') in ['on', 'off'] }}
-        timeout: "00:02:00"
-        continue_on_timeout: false
-      - service: device_tracker.see
-        data:
-          dev_id: man_005_tile_llaves_manolo
-          host_name: "{{ device_attr(device_id('binary_sensor.man_005_tile_llaves_manolo'), 'name') }}.binary_sensor.man_005_tile_llaves_manolo"
-          location_name: >
-            {{ 'home' if is_state('binary_sensor.man_005_tile_llaves_manolo', 'on') else 'not_home' }}
-          source_type: bluetooth_le
-      - service: device_tracker.see
-        data:
-          dev_id: man_005_tile_llaves_monica
-          host_name: "{{ device_attr(device_id('binary_sensor.man_005_tile_llaves_monica'), 'name') }}.binary_sensor.man_005_tile_llaves_monica"
-          location_name: >
-            {{ 'home' if is_state('binary_sensor.man_005_tile_llaves_monica', 'on') else 'not_home' }}
-          source_type: bluetooth_le
+      - if: "{{ trigger.platform != 'state' }}"
+        then:
+          - wait_template: >
+              {{ states('binary_sensor.man_005_tile_llaves_manolo') in ['on', 'off']
+                 and states('binary_sensor.man_005_tile_llaves_monica') in ['on', 'off'] }}
+            timeout: "00:02:00"
+            continue_on_timeout: true
+      - repeat:
+          for_each:
+            - man_005_tile_llaves_manolo
+            - man_005_tile_llaves_monica
+          sequence:
+            - service: device_tracker.see
+              data:
+                dev_id: "{{ repeat.item }}"
+                location_name: >
+                  {{ {'on': 'home', 'off': 'not_home'}.get(states('binary_sensor.' ~ repeat.item), 'unknown') }}
+                source_type: bluetooth_le
