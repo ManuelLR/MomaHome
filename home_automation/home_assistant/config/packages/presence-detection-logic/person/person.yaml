@@ -1,6 +1,7 @@
 # person:
   # man-005 (ESP32) is unplugged for good: presence comes from Bermuda through the Echo.
-  # Rollback: plug the board back in and uncomment its trackers.
+  # Rollback: plug the board back in, uncomment its trackers here and the automations in
+  # packages/esphome/automation.yaml.
   - name: Manolo
     id: person_manolo
     user_id: !secret person_user_id_manolo
