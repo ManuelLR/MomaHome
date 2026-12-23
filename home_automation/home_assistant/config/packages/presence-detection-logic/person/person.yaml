@@ -1,14 +1,16 @@
 # person:
+  # man-005 (ESP32) is unplugged for good: presence comes from Bermuda through the Echo.
+  # Rollback: plug the board back in and uncomment its trackers.
   - name: Manolo
     id: person_manolo
     user_id: !secret person_user_id_manolo
     device_trackers:
-      - device_tracker.man_005_tile_llaves_manolo
+      # - device_tracker.man_005_tile_llaves_manolo
       - device_tracker.bermuda_tile_llaves_manolo_bermuda
 
   - name: Monica
     id: person_monica
     user_id: !secret person_user_id_monica
     device_trackers:
-      - device_tracker.man_005_tile_llaves_monica
+      # - device_tracker.man_005_tile_llaves_monica
       - device_tracker.bermuda_tile_llaves_monica_bermuda
