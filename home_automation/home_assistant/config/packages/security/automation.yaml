@@ -73,15 +73,24 @@
         variables:
           ip_to_unban: "{{ trigger.event.data['data'].split(' ')[1] }}"
     actions:
-      - service: shell_command.unban_ip
-        data:
-          ip_to_unban: "{{ ip_to_unban }}"
+      - alias: "Set variables"
+        variables:
+          # Same check as in shell_command.unban_ip (\Z because $ accepts a trailing newline)
+          is_valid_ip: >-
+            {{ ip_to_unban | regex_match('(([0-9]{1,3}[.]){3}[0-9]{1,3}|[0-9a-fA-F]*:[0-9a-fA-F:.]+)\\Z') }}
+      - if: "{{ is_valid_ip }}"
+        then:
+          - service: shell_command.unban_ip
+            data:
+              ip_to_unban: "{{ ip_to_unban }}"
       - if: "{{ trigger.id == 'event_telegram_callback' }}"
         then:
           - service: telegram_bot.answer_callback_query
             data:
               callback_query_id: "{{ trigger.event.data.id }}"
-              message: "Unbanned and restarting HomeAssistant"
+              message: "{{ 'Unbanned and restarting HomeAssistant' if is_valid_ip else 'Invalid IP, nothing done' }}"
+      - condition: template
+        value_template: "{{ is_valid_ip }}"
       - service: homeassistant.restart
 
   - alias: AUT-Notify Entrance Door Opened Extended Away
