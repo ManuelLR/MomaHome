@@ -9,8 +9,10 @@ http:
         crowdsec-bouncer:
           enabled: true
           crowdsecMode: stream
-          updateIntervalSeconds: 60
-          updateMaxFailure: 2
+          updateIntervalSeconds: 10
+          # Consecutive failed updates before blocking internet traffic: ~2 min
+          # at 10 s each. It counts attempts, not time: change both together.
+          updateMaxFailure: 12
           streamStartupBlock: false
           crowdsecLapiScheme: http
           crowdsecLapiHost: crowdsec:8080
