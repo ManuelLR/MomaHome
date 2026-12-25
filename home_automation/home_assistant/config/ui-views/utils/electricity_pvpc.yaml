@@ -305,7 +305,9 @@ apex_config:
       datetimeUTC: false
       datetimeFormatter:
         day: ddd dd
-        hour: 'HH:mm'
+        # ApexCharts 8 ignores `day` on hourly axes, so the day goes here. Back to
+        # 'HH:mm' once fixed: https://github.com/RomRider/apexcharts-card/issues/1222
+        hour: ddd HH:mm
   tooltip:
     enabledOnSeries: [0, 1, 2]
     x:
