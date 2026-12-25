@@ -18,13 +18,13 @@ None of them goes through Traefik. From outside home, connect through WireGuard.
    cp .env.example .env && chmod 600 .env
    ```
 
-2. Create the data directories. The bot always runs as uid 1000; MiniDLNA runs
-   as `MEDIA_PUID:MEDIA_PGID` and cannot fix permissions itself. Keep them out
-   of `MINIDLNA_MEDIA_DIR`, so that the DLNA container does not see them:
+2. Create the data directories. Settings and state live in `./data` (not in
+   git). The bot always runs as uid 1000; MiniDLNA runs as
+   `MEDIA_PUID:MEDIA_PGID` and cannot fix permissions itself:
 
    ```bash
-   sudo mkdir -p /data/media-config/{transmission,transmission-incomplete,transmission-telegram-bot,minidlna}
-   sudo chown 1000:1000 /data/media-config/{transmission,transmission-incomplete,transmission-telegram-bot,minidlna}
+   mkdir -p data/{transmission/{config,incomplete},transmission-telegram-bot,minidlna}
+   sudo chown -R 1000:1000 data
    ```
 
 3. Start it:
@@ -40,39 +40,45 @@ None of them goes through Traefik. From outside home, connect through WireGuard.
 
 The old containers use the same names, so they have to be moved aside first.
 
-1. See which host directories they use. Point `TRANSMISSION_CONFIG_DIR`,
-   `TRANSMISSION_DOWNLOADS_DIR`, `TRANSMISSION_INCOMPLETE_DIR` and
-   `MINIDLNA_MEDIA_DIR` to them:
+1. See which host directories they use, and point `TRANSMISSION_DOWNLOADS_DIR`
+   and `MINIDLNA_MEDIA_DIR` to the same ones:
 
    ```bash
    docker inspect transmission minidlna \
      -f '{{.Name}}{{range .Mounts}}{{"\n"}}  {{.Source}} -> {{.Destination}}{{end}}'
    ```
 
-   The torrents remember the path **inside** the container. If Transmission has
-   anything else in use (e.g. `/watch`), add
-   that volume to `docker-compose.yml` with the same destination.
+   The torrents remember the path **inside** the container. If Transmission uses
+   anything else (e.g. `/watch`), add that volume to `docker-compose.yml` with
+   the same destination.
 
-2. Stop and rename them, and copy the Transmission configuration (the new
-   version rewrites it):
+2. Stop and rename them:
 
    ```bash
    for c in transmission transmission-telegram-bot minidlna; do
      docker update --restart=no $c && docker stop $c && docker rename $c $c-old
    done
-   sudo cp -a <TRANSMISSION_CONFIG_DIR> <TRANSMISSION_CONFIG_DIR>.bak
    ```
 
-3. If `/watch` is not used, set `"watch-dir-enabled": false` in `settings.json`
-   while Transmission is stopped.
+3. Copy the Transmission settings and unfinished downloads. The old directories
+   are not touched, so they are the backup:
+
+   ```bash
+   sudo cp -a <old config dir>/. data/transmission/config/
+   sudo cp -a <old incomplete dir>/. data/transmission/incomplete/
+   ```
+
+   If `/watch` is not used, set `"watch-dir-enabled": false` in
+   `data/transmission/config/settings.json` before starting.
 
 4. Start the new ones (see Setup) and check that the torrents are there.
 
 If the old bot had usernames as masters, start the new one with
 `TRANSMISSION_BOT_MASTERS=1`: it answers each person with their numeric ID.
 
-To go back: `docker compose down`, restore the copy, and rename and start the
-old containers (with `docker update --restart=unless-stopped`). Once everything works, delete them with `docker rm`.
+To go back: `docker compose down`, then rename the old containers back, start
+them and run `docker update --restart=unless-stopped` on them. Once everything
+works, delete them with `docker rm`.
 
 ## Notes
 
