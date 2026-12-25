@@ -18,6 +18,7 @@ This repository contains information and settings used in a home.
 ├── samba              => LAN-only network drive to quickly drop phone photos for a temporary backup
 ├── syncthing          => Tool to sync folders and also create history of files
 ├── travel             => Self-hosted TREK collaborative travel planner (LAN-only)
-├── wireguard          => VPN to access home from outside
+├── wg-easy            => VPN to access home from outside, with a web panel (LAN-only)
+├── wireguard          => Previous VPN server, being replaced by wg-easy
 └── README.md
 ```

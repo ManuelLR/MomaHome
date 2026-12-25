@@ -1,0 +1,75 @@
+version: "2.4"
+services:
+  # WireGuard server with an admin panel. Replaces ../wireguard: see README.md
+  # for the migration. Both use port 51820, so only one can run at a time.
+  wg-easy:
+    image: ghcr.io/wg-easy/wg-easy:15.5.0
+    container_name: wg-easy
+    restart: unless-stopped
+    cap_add:
+      - NET_ADMIN
+      # No SYS_MODULE: the host loads the kernel modules (README.md).
+    sysctls:
+      - net.ipv4.ip_forward=1
+      - net.ipv4.conf.all.src_valid_mark=1
+    environment:
+      - TZ=Europe/Madrid
+      - DISABLE_IPV6=true
+      # The panel sits behind Traefik's HTTPS
+      - INSECURE=false
+      - TRUSTED_PROXIES=172.28.0.0/16
+      # Defaults for the clients, read only on the first start. Do NOT add
+      # INIT_USERNAME, INIT_PASSWORD, INIT_HOST and INIT_PORT: they finish the
+      # setup and wg-easy then refuses to import the current keys.
+      # ::/0 stays although the VPN is IPv4 only: it keeps IPv6 traffic from
+      # leaving outside the tunnel.
+      - INIT_ENABLED=true
+      - INIT_DNS=${WG_DNS:?Define WG_DNS in .env}
+      - INIT_ALLOWED_IPS=0.0.0.0/0,::/0
+      # For hooks/firewall.sh
+      - WG_DNS=${WG_DNS:?Define WG_DNS in .env}
+      - PROXY_SUBNET=172.28.0.0/16
+    volumes:
+      - ${WG_EASY_DATA_DIR:?Define WG_EASY_DATA_DIR in .env}:/etc/wireguard
+      - ./hooks:/hooks:ro
+    ports:
+      # Only the VPN. The panel (51821) must never be published.
+      - 51820:51820/udp
+    networks:
+      - default
+      - reverse-proxy
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.services.wg-easy.loadbalancer.server.port=51821"
+      - "traefik.http.routers.wg-easy.rule=Host(`${WG_EASY_EXTERNAL_DOMAIN:?Define WG_EASY_EXTERNAL_DOMAIN in .env}`)"
+      - "traefik.http.routers.wg-easy.entrypoints=websecure"
+      - "traefik.http.routers.wg-easy.tls.certresolver=principal"
+      - "traefik.http.routers.wg-easy.tls.domains[0].sans=${EXTERNAL_WILDCARD_DOMAIN:?Define EXTERNAL_WILDCARD_DOMAIN in .env}"
+      - "traefik.http.routers.wg-easy.service=wg-easy"
+      # PERMANENT LAN/WireGuard only. The panel hands out access to the home
+      # network, so it must NEVER be published, not even when the TEMPORARY
+      # global-lan-only is lifted. Same ranges, see
+      # reverse-proxy/traefik/file-dynamic-conf/lan-only.yaml.
+      - "traefik.http.middlewares.wg-easy-lan-only.ipallowlist.sourcerange=192.168.200.0/24,172.16.0.0/12,10.13.13.0/24"
+      - "traefik.http.routers.wg-easy.middlewares=wg-easy-lan-only"
+      # wg-easy does not limit login attempts itself
+      - "traefik.http.middlewares.wg-easy-login-limit.ratelimit.average=10"
+      - "traefik.http.middlewares.wg-easy-login-limit.ratelimit.period=1m"
+      - "traefik.http.middlewares.wg-easy-login-limit.ratelimit.burst=5"
+      - "traefik.http.routers.wg-easy-login.rule=Host(`${WG_EASY_EXTERNAL_DOMAIN}`) && (Path(`/api/auth/password`) || Path(`/api/auth/verify-2fa`) || PathPrefix(`/cnf/`))"
+      - "traefik.http.routers.wg-easy-login.entrypoints=websecure"
+      - "traefik.http.routers.wg-easy-login.tls.certresolver=principal"
+      - "traefik.http.routers.wg-easy-login.tls.domains[0].sans=${EXTERNAL_WILDCARD_DOMAIN}"
+      - "traefik.http.routers.wg-easy-login.service=wg-easy"
+      - "traefik.http.routers.wg-easy-login.middlewares=wg-easy-lan-only,wg-easy-login-limit"
+
+networks:
+  default:
+    # Inside 172.16.0.0/12, the range Traefik accepts as LAN/WireGuard. Differs
+    # from ../wireguard (172.20.0.0/16) so both networks can exist.
+    ipam:
+      config:
+        - subnet: 172.21.0.0/16
+  reverse-proxy:
+    # External network created by reverse-proxy setup
+    external: true
