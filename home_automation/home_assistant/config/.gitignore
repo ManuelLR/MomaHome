@@ -9,3 +9,4 @@ secrets.yaml
 known_devices.yaml
 google_assistant_service_account.json
 .HA_VERSION
+watchman_report.txt
