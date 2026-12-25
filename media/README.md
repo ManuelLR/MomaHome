@@ -23,9 +23,12 @@ None of them goes through Traefik. From outside home, connect through WireGuard.
    `MEDIA_PUID:MEDIA_PGID` and cannot fix permissions itself:
 
    ```bash
-   mkdir -p data/{transmission/{config,incomplete},transmission-telegram-bot,minidlna}
+   mkdir -p data/{transmission/config,transmission-telegram-bot,minidlna}
    sudo chown -R 1000:1000 data
    ```
+
+   Also create `TRANSMISSION_INCOMPLETE_DIR`, with the same owner, somewhere the
+   backups leave out: unfinished downloads are big and change all the time.
 
 3. Start it:
 
@@ -65,7 +68,7 @@ The old containers use the same names, so they have to be moved aside first.
 
    ```bash
    sudo cp -a <old config dir>/. data/transmission/config/
-   sudo cp -a <old incomplete dir>/. data/transmission/incomplete/
+   sudo cp -a <old incomplete dir>/. <TRANSMISSION_INCOMPLETE_DIR>/
    ```
 
    If `/watch` is not used, set `"watch-dir-enabled": false` in

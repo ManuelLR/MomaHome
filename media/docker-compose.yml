@@ -22,7 +22,7 @@ services:
       - ./data/transmission/config:/config
       - ${TRANSMISSION_DOWNLOADS_DIR:?Define TRANSMISSION_DOWNLOADS_DIR in .env}:/downloads
       # Only used if settings.json has it as "incomplete-dir"
-      - ./data/transmission/incomplete:/incomplete_downloads
+      - ${TRANSMISSION_INCOMPLETE_DIR:?Define TRANSMISSION_INCOMPLETE_DIR in .env}:/incomplete_downloads
     healthcheck:
       # 401 (login required) also means that the daemon answers.
       test: ["CMD-SHELL", "curl -s -o /dev/null http://127.0.0.1:9091/transmission/web/"]
