@@ -20,7 +20,7 @@ None of them goes through Traefik. From outside home, connect through WireGuard.
 
 2. Create the data directories. The bot always runs as uid 1000; MiniDLNA runs
    as `MEDIA_PUID:MEDIA_PGID` and cannot fix permissions itself. Keep them out
-   of `MINIDLNA_MEDIA_DIR`: they hold credentials and DLNA has no login:
+   of `MINIDLNA_MEDIA_DIR`, so that the DLNA container does not see them:
 
    ```bash
    sudo mkdir -p /data/media-config/{transmission,transmission-incomplete,transmission-telegram-bot,minidlna}
