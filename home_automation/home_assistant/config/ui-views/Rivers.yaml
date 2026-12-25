@@ -266,7 +266,7 @@
     - type: custom:apexcharts-card
       graph_span: 72h
       header: {show: true, title: "M07 Guadaíra · Arahal (m)", show_states: true, colorize_states: true}
-      apex_config: {chart: {height: 170}}
+      apex_config: {chart: {height: 170}, legend: {show: true}}
       series:
         - {entity: sensor.saih_m07_guadaira_arahal, name: Level, color: '#1e88e5', type: area, opacity: 0.25}
         - {entity: sensor.saih_m07_guadaira_arahal, attribute: threshold_yellow, name: Yellow, color: '#fbc02d', stroke_width: 1, stroke_dash: 4, curve: stepline, show: {in_header: false}}
@@ -274,7 +274,7 @@
     - type: custom:apexcharts-card
       graph_span: 72h
       header: {show: true, title: "M54 Guadaíra · Alcalá upstream (m)", show_states: true, colorize_states: true}
-      apex_config: {chart: {height: 170}}
+      apex_config: {chart: {height: 170}, legend: {show: true}}
       series:
         - {entity: sensor.saih_m54_guadaira_alcala_2, name: Level, color: '#1e88e5', type: area, opacity: 0.25}
         - {entity: sensor.saih_m54_guadaira_alcala_2, attribute: threshold_yellow, name: Yellow, color: '#fbc02d', stroke_width: 1, stroke_dash: 4, curve: stepline, show: {in_header: false}}
@@ -282,7 +282,7 @@
     - type: custom:apexcharts-card
       graph_span: 72h
       header: {show: true, title: "A19 Guadaíra · Alcalá (m)", show_states: true, colorize_states: true}
-      apex_config: {chart: {height: 170}}
+      apex_config: {chart: {height: 170}, legend: {show: true}}
       series:
         - {entity: sensor.saih_a19_guadaira_alcala, name: Level, color: '#1e88e5', type: area, opacity: 0.25}
         - {entity: sensor.saih_a19_guadaira_alcala, attribute: threshold_yellow, name: Yellow, color: '#fbc02d', stroke_width: 1, stroke_dash: 4, curve: stepline, show: {in_header: false}}
@@ -290,7 +290,7 @@
     - type: custom:apexcharts-card
       graph_span: 72h
       header: {show: true, title: "A55 Guadaíra · Sevilla, home (m)", show_states: true, colorize_states: true}
-      apex_config: {chart: {height: 170}}
+      apex_config: {chart: {height: 170}, legend: {show: true}}
       series:
         - {entity: sensor.saih_a55_guadaira_sevilla, name: Level, color: '#1e88e5', type: area, opacity: 0.25}
         - {entity: sensor.saih_a55_guadaira_sevilla, attribute: threshold_yellow, name: Yellow, color: '#fbc02d', stroke_width: 1, stroke_dash: 4, curve: stepline, show: {in_header: false}}
@@ -319,6 +319,7 @@
 - type: custom:apexcharts-card
   graph_span: 48h
   header: {show: true, title: "M09 Guadalquivir · Sevilla (m above sea level)", show_states: true, colorize_states: true}
+  apex_config: {legend: {show: true}}
   series:
     - {entity: sensor.saih_m09_guadalquivir_sevilla, name: Level, color: '#1e88e5', type: area, opacity: 0.25}
     - {entity: sensor.saih_m09_guadalquivir_sevilla, attribute: threshold_yellow, name: Yellow, color: '#fbc02d', stroke_width: 1, stroke_dash: 4, curve: stepline, show: {in_header: false}}

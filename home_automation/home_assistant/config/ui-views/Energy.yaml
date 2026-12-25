@@ -20,6 +20,10 @@
         colorize_states: false
       brush:
         selection_span: 10d
+      # v3 hides the legend by default (names go to the header states, off here)
+      apex_config:
+        legend:
+          show: true
       all_series_config:
         type: column
         unit: kWh
@@ -175,6 +179,10 @@
         title: Monthly consumption
         show_states: false
         colorize_states: false
+      # v3 hides the legend by default (names go to the header states, off here)
+      apex_config:
+        legend:
+          show: true
       all_series_config:
         type: column
         unit: kWh
