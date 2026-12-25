@@ -5,7 +5,10 @@ services:
   ##   - Check if the module loaded: lsmod | grep wireguard
   ##   - Load the module on startup (require reboot): echo "wireguard" > /etc/modules-load.d/wireguard.conf
   wireguard:
-    image: lscr.io/linuxserver/wireguard:latest  # <-- change me
+    # Pinned by digest because LinuxServer rebuilds the same tag about weekly.
+    # Renovate opens a PR for each rebuild or new version; nothing changes until
+    # it is merged and deployed. Keys and peers live in ./config (back it up).
+    image: lscr.io/linuxserver/wireguard:1.0.20260223@sha256:86067540fddbd991baa16ddb21ece0f51af2fad829ab2221c443d3e6b243bff3
     container_name: wireguard
     cap_add:
       - NET_ADMIN
