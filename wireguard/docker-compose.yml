@@ -12,7 +12,9 @@ services:
     container_name: wireguard
     cap_add:
       - NET_ADMIN
-      - SYS_MODULE
+      # Not needed when the host loads the wireguard module itself (see above).
+      # It would let the container load modules into the host kernel.
+      # - SYS_MODULE
     environment:
       - PUID=1000
       - PGID=1000
