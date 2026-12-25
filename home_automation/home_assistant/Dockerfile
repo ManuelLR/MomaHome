@@ -25,7 +25,7 @@ ENV \
       # renovatebot: datasource=github-releases depName=uvejota/homeassistant-edata
     CUSTOM_COMPONENT_EDATA_VERSION=2026.10.5 \
       # renovatebot: datasource=github-releases depName=badbugssoftware/ha-emasesa versioning=semver
-    CUSTOM_COMPONENT_EMASESA_VERSION=v0.8.4 \
+    CUSTOM_COMPONENT_EMASESA_VERSION=v0.8.5 \
       # renovatebot: datasource=github-releases depName=ekutner/home-connect-hass
     CUSTOM_COMPONENT_HOME_CONNECT_VERSION=1.5.1 \
       # renovatebot: datasource=github-releases depName=smartHomeHub/SmartIR
