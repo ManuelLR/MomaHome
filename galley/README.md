@@ -46,8 +46,10 @@ domain, with the admin UI and the legacy domain restricted to the home LAN.
 - **MCP server (`galley-mcp`).** A second container, built from `src/mcp`, that
   claude.ai uses as a custom connector (`https://<GALLEY_EXTERNAL_DOMAIN>/mcp`).
   It owns `/mcp`, `/oauth/*` and `/.well-known/oauth-*` on the public domain
-  (the `galley` router excludes them) and is public on purpose, with its own
-  OAuth sign-in against the galley account. It has no volume and talks to
+  (the `galley` router excludes them) and only answers to Anthropic's outbound
+  addresses, the LAN and WireGuard (`galley-mcp-allow`), with its own OAuth
+  sign-in against the galley account. The sign-in page opens in your browser, so
+  connect claude.ai from home or through WireGuard. It has no volume and talks to
   PocketBase at `http://galley:8090` as the signed-in user. Rotating
   `GALLEY_MCP_SECRET` disconnects every client. Details in
   [`src/docs/mcp.md`](src/docs/mcp.md).

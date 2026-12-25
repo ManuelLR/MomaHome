@@ -83,12 +83,15 @@ services:
       - "traefik.enable=true"
       - "traefik.http.services.galley-mcp.loadbalancer.server.port=8091"
       # Same host as the app; the galley router above excludes exactly these
-      # paths. Public on purpose: claude.ai connects from the internet. The
-      # login rate limit keys on X-Real-IP, which Traefik sets from the
-      # connection (no trusted forwardedHeaders on websecure).
+      # paths. Open to claude.ai (it connects from the internet), LAN and
+      # WireGuard only. The login rate limit keys on X-Real-IP, which Traefik
+      # sets from the connection (no trusted forwardedHeaders on websecure).
       - "traefik.http.routers.galley-mcp.rule=Host(`${GALLEY_EXTERNAL_DOMAIN}`) && (Path(`/mcp`) || PathPrefix(`/oauth/`) || PathPrefix(`/.well-known/oauth-`))"
-      # TEMPORARY: LAN/WireGuard only. See reverse-proxy/traefik/file-dynamic-conf/lan-only.yaml
-      - "traefik.http.routers.galley-mcp.middlewares=global-lan-only@file"
+      # First two ranges: Anthropic's outbound addresses for connectors, shared by
+      # all its customers, so this does not replace the login. If claude.ai stops
+      # connecting (403), check https://platform.claude.com/docs/en/api/ip-addresses
+      - "traefik.http.middlewares.galley-mcp-allow.ipallowlist.sourcerange=160.79.104.0/21,153.61.216.0/21,192.168.200.0/24,172.16.0.0/12,10.13.13.0/24"
+      - "traefik.http.routers.galley-mcp.middlewares=galley-mcp-allow"
       - "traefik.http.routers.galley-mcp.entrypoints=websecure"
       - "traefik.http.routers.galley-mcp.tls.certresolver=principal"
       - "traefik.http.routers.galley-mcp.tls.domains[0].sans=${EXTERNAL_WILDCARD_DOMAIN}"

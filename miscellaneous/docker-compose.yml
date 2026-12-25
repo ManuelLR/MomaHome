@@ -18,6 +18,6 @@ services:
 networks:
   net-reverse-proxy:
     # Aims to create a network called "reverse-proxy" to reuse in others containers to be routed by reverse-proxy
-    # This network must be created before start. `docker network create reverse-proxy`
+    # This network must be created before start. `docker network create --subnet 172.28.0.0/16 reverse-proxy`
     name: reverse-proxy
     external: true

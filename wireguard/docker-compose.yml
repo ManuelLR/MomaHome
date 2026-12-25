@@ -29,3 +29,12 @@ services:
     sysctls:
       - net.ipv4.conf.all.src_valid_mark=1
     restart: unless-stopped
+
+networks:
+  default:
+    # Fixed so that VPN clients always reach the host from the same range (the
+    # container masquerades them). Changing it recreates the network and cuts the
+    # VPN: apply it from home, not through WireGuard.
+    ipam:
+      config:
+        - subnet: 172.20.0.0/16

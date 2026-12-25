@@ -32,4 +32,4 @@ services:
       - ./disable-cloud.conf:/var/lib/netdata/cloud.d/cloud.conf:ro
 
     environment:
-      - NETDATA_EXTRA_DEB_PACKAGES=lm-sensors wireguard fail2ban apcupsd
+      - NETDATA_EXTRA_DEB_PACKAGES=lm-sensors wireguard apcupsd
