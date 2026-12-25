@@ -19,8 +19,10 @@ services:
     ports:
       - ${MEDIA_BIND_IP:?Define MEDIA_BIND_IP in .env (e.g. your LAN IP)}:9091:9091
     volumes:
-      - ${TRANSMISSION_CONFIG_DIR:-/data/media/transmission}:/config
+      - ${TRANSMISSION_CONFIG_DIR:-/data/media-config/transmission}:/config
       - ${TRANSMISSION_DOWNLOADS_DIR:?Define TRANSMISSION_DOWNLOADS_DIR in .env}:/downloads
+      # Only used if settings.json has it as "incomplete-dir"
+      - ${TRANSMISSION_INCOMPLETE_DIR:-/data/media-config/transmission-incomplete}:/incomplete_downloads
     healthcheck:
       # 401 (login required) also means that the daemon answers.
       test: ["CMD-SHELL", "curl -s -o /dev/null http://127.0.0.1:9091/transmission/web/"]
@@ -52,7 +54,7 @@ services:
       - TR_URL=http://transmission:9091/transmission/rpc
       - TR_AUTH=${TRANSMISSION_USER}:${TRANSMISSION_PASSWORD}
     volumes:
-      - ${TRANSMISSION_BOT_STATE_DIR:-/data/media/transmission-telegram-bot}:/config
+      - ${TRANSMISSION_BOT_STATE_DIR:-/data/media-config/transmission-telegram-bot}:/config
 
   minidlna:
     # DLNA server for the TV and other players at home. DLNA has no login:
@@ -76,5 +78,5 @@ services:
       - MINIDLNA_NETWORK_INTERFACE=${MINIDLNA_INTERFACE:?Define MINIDLNA_INTERFACE in .env (e.g. eth0)}
     volumes:
       # Database, generated config and log
-      - ${MINIDLNA_DATA_DIR:-/data/media/minidlna}:/minidlna
+      - ${MINIDLNA_DATA_DIR:-/data/media-config/minidlna}:/minidlna
       - ${MINIDLNA_MEDIA_DIR:?Define MINIDLNA_MEDIA_DIR in .env}:/media:ro
