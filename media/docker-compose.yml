@@ -77,6 +77,6 @@ services:
       # Announce only on the LAN interface, not on every Docker bridge.
       - MINIDLNA_NETWORK_INTERFACE=${MINIDLNA_INTERFACE:?Define MINIDLNA_INTERFACE in .env (e.g. eth0)}
     volumes:
-      # Database, generated config and log
+      # Database and generated config (the log goes to `docker logs`)
       - ./data/minidlna:/minidlna
       - ${MINIDLNA_MEDIA_DIR:?Define MINIDLNA_MEDIA_DIR in .env}:/media:ro
