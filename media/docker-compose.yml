@@ -1,0 +1,82 @@
+version: "2.4"
+services:
+  transmission:
+    # BitTorrent client. Not published through Traefik: the web UI is only bound
+    # to the LAN IP set in MEDIA_BIND_IP (from outside home, use WireGuard).
+    # The peer port (51413) is not published because the router does not forward
+    # it: downloads work through outgoing connections.
+    image: lscr.io/linuxserver/transmission:4.1.5
+    container_name: transmission
+    restart: unless-stopped
+    environment:
+      - PUID=${MEDIA_PUID:-1000}
+      - PGID=${MEDIA_PGID:-1000}
+      - TZ=${TZ:-Europe/Madrid}
+      # Written to settings.json on every start. Without both, the image turns
+      # the login off, so they are mandatory here.
+      - USER=${TRANSMISSION_USER:?Define TRANSMISSION_USER in .env}
+      - PASS=${TRANSMISSION_PASSWORD:?Define TRANSMISSION_PASSWORD in .env}
+    ports:
+      - ${MEDIA_BIND_IP:?Define MEDIA_BIND_IP in .env (e.g. your LAN IP)}:9091:9091
+    volumes:
+      - ./data/transmission/config:/config
+      - ${TRANSMISSION_DOWNLOADS_DIR:?Define TRANSMISSION_DOWNLOADS_DIR in .env}:/downloads
+      # Only used if settings.json has it as "incomplete-dir"
+      - ${TRANSMISSION_INCOMPLETE_DIR:?Define TRANSMISSION_INCOMPLETE_DIR in .env}:/incomplete_downloads
+    healthcheck:
+      # 401 (login required) also means that the daemon answers.
+      test: ["CMD-SHELL", "curl -s -o /dev/null http://127.0.0.1:9091/transmission/web/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+
+  transmission-telegram-bot:
+    # Official image of the project (the previous one, kevinhalpin/transmission-telegram,
+    # was an unofficial build that is no longer updated).
+    image: ghcr.io/pyed/transmission-telegram:2.4.0
+    container_name: transmission-telegram-bot
+    restart: unless-stopped
+    depends_on:
+      transmission:
+        condition: service_healthy
+    # The image runs as uid 1000 and only writes its state to /config.
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    environment:
+      - TZ=${TZ:-Europe/Madrid}
+      - TT_BOT_TOKEN=${TRANSMISSION_BOT_TOKEN:?Define TRANSMISSION_BOT_TOKEN in .env}
+      # Numeric Telegram user IDs, separated by commas. Only they can use the bot.
+      - TT_MASTERS=${TRANSMISSION_BOT_MASTERS:?Define TRANSMISSION_BOT_MASTERS in .env}
+      - TR_URL=http://transmission:9091/transmission/rpc
+      - TR_AUTH=${TRANSMISSION_USER}:${TRANSMISSION_PASSWORD}
+    volumes:
+      - ./data/transmission-telegram-bot:/config
+
+  minidlna:
+    # DLNA server for the TV and other players at home. DLNA has no login:
+    # anyone on the LAN can see the media, so only mount what you want to share.
+    image: vladgh/minidlna:1.4.0
+    container_name: minidlna
+    restart: unless-stopped
+    # DLNA discovery uses multicast, which does not cross Docker bridges.
+    network_mode: host
+    # Unprivileged mode documented by the image.
+    user: "${MEDIA_PUID:-1000}:${MEDIA_PGID:-1000}"
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    environment:
+      - MINIDLNA_FRIENDLY_NAME=${MINIDLNA_FRIENDLY_NAME:-MomaHome}
+      - MINIDLNA_MEDIA_DIR=/media
+      # Announce only on the LAN interface, not on every Docker bridge.
+      - MINIDLNA_NETWORK_INTERFACE=${MINIDLNA_INTERFACE:?Define MINIDLNA_INTERFACE in .env (e.g. eth0)}
+    volumes:
+      # Database and generated config (the log goes to `docker logs`)
+      - ./data/minidlna:/minidlna
+      - ${MINIDLNA_MEDIA_DIR:?Define MINIDLNA_MEDIA_DIR in .env}:/media:ro
