@@ -47,7 +47,7 @@ ENV \
       # renovatebot: datasource=github-releases depName=dylandoamaral/uptime-card
     CUSTOM_CARD_UPTIME_VERSION=v0.16.0 \
       # renovatebot: datasource=github-releases depName=kalkih/mini-graph-card
-    CUSTOM_CARD_MINI_GRAPH_VERSION=v0.14.0 \
+    CUSTOM_CARD_MINI_GRAPH_VERSION=v0.14.1 \
       # renovatebot: datasource=github-releases depName=RomRider/apexcharts-card
     CUSTOM_CARD_APEXCHARTS_VERSION=v3.2.0 \
       # renovatebot: datasource=github-releases depName=marrobHD/tv-card
