@@ -27,7 +27,7 @@ jobs:
         run: |
           echo "🔍 Validating repository configuration file..."
           docker run --rm -v "$PWD":/tmp -w /tmp \
-            renovate/renovate:43 \
+            renovate/renovate:45 \
             renovate-config-validator \
             --strict \
             .github/renovate.json5
@@ -54,7 +54,7 @@ jobs:
             -e RENOVATE_CONFIG_FILE="/tmp/.github/renovate.global.js" \
             -v "$PWD":/tmp \
             -w /tmp \
-            renovate/renovate:43 \
+            renovate/renovate:45 \
             --platform=github \
             --dry-run=full \
             ManuelLR/MomaHome || {
