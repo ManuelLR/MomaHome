@@ -1,0 +1,113 @@
+# script:
+  ##
+  # One-tap dog bathroom logs -> EinVault (pets/).
+  #
+  # script.perro_pipi / script.perro_caca are what the phone buttons run
+  # (Android Quick Settings tile, iOS Control Center / Action button / widget,
+  # dashboard button). They need no fields, so they map 1:1 to a native button.
+  #
+  # Multi-user: the Companion app calls HA with the logged-in user's token, so
+  # `context.user_id` says who pressed. We map it to the person whose
+  # `user_id` matches (person.manolo / person.monica, see
+  # packages/presence-detection-logic/person/person.yaml) and run THAT person's
+  # rest_command, so the log is created with their EinVault token.
+  # The user id is resolved here and passed down, because a nested script call
+  # is not guaranteed to keep the caller's user in its context.
+  ##
+  perro_pipi:
+    alias: "Perro · pipí"
+    icon: mdi:water
+    mode: single
+    sequence:
+      - action: script.perro_registrar_bano
+        data:
+          tipo: pee
+          user_id: "{{ context.user_id }}"
+
+  perro_caca:
+    alias: "Perro · caca"
+    icon: mdi:emoticon-poop
+    mode: single
+    sequence:
+      - action: script.perro_registrar_bano
+        data:
+          tipo: poop
+          user_id: "{{ context.user_id }}"
+
+  perro_registrar_bano:
+    alias: "Perro · registrar baño en EinVault"
+    icon: mdi:dog-side
+    # Two people may press at the same time; each run is independent.
+    mode: parallel
+    fields:
+      tipo:
+        description: "pee o poop"
+        required: true
+        example: pee
+        selector:
+          select:
+            options:
+              - pee
+              - poop
+      user_id:
+        description: "HA user id de quien pulsa (lo rellenan perro_pipi / perro_caca)"
+        required: true
+    variables:
+      quien: >-
+        {{ states.person
+           | selectattr('attributes.user_id', 'eq', user_id)
+           | map(attribute='object_id')
+           | first | default('') }}
+      comando: "rest_command.einvault_{{ tipo }}_{{ quien }}"
+      etiqueta: "{{ 'pipí' if tipo == 'pee' else 'caca' }}"
+    sequence:
+      # Unknown user (e.g. run from Developer Tools as another account, or a
+      # person without user_id): say so instead of logging it as someone else.
+      - if:
+          - condition: template
+            value_template: "{{ tipo not in ['pee', 'poop'] or quien not in ['manolo', 'monica'] }}"
+        then:
+          - action: persistent_notification.create
+            data:
+              notification_id: perro_bano_error
+              title: "🐶 No registrado en EinVault"
+              message: >-
+                No sé a quién asignar el {{ etiqueta }} (user_id
+                `{{ user_id }}`, tipo `{{ tipo }}`). Pulsa el botón desde la
+                app de Home Assistant con tu usuario.
+          - stop: "Usuario o tipo desconocido"
+            error: true
+
+      - action: "{{ comando }}"
+        response_variable: respuesta
+        continue_on_error: true
+
+      - if:
+          - condition: template
+            value_template: "{{ respuesta is not defined or respuesta.status | default(0) != 201 }}"
+        then:
+          - action: persistent_notification.create
+            data:
+              notification_id: perro_bano_error
+              title: "🐶 Fallo al registrar en EinVault"
+              message: >-
+                {{ etiqueta | capitalize }} de {{ quien | capitalize }} NO
+                guardado ({{ now().strftime('%H:%M') }}).
+                {% if respuesta is defined %}HTTP {{ respuesta.status }}: {{ respuesta.content }}{% else %}Sin respuesta (¿EinVault caído?){% endif %}.
+                Apúntalo a mano en EinVault.
+          - stop: "EinVault no aceptó el registro"
+            error: true
+
+      - action: input_datetime.set_datetime
+        target:
+          entity_id: "{{ 'input_datetime.perro_ultimo_pipi' if tipo == 'pee' else 'input_datetime.perro_ultima_caca' }}"
+        data:
+          datetime: "{{ now().strftime('%Y-%m-%d %H:%M:%S') }}"
+      - action: persistent_notification.dismiss
+        data:
+          notification_id: perro_bano_error
+      - action: logbook.log
+        data:
+          name: "Perro"
+          message: "{{ etiqueta }} registrado en EinVault por {{ quien | capitalize }}"
+          entity_id: "{{ 'input_datetime.perro_ultimo_pipi' if tipo == 'pee' else 'input_datetime.perro_ultima_caca' }}"

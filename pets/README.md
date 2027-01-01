@@ -52,7 +52,10 @@ Each service namespaces its env vars (`EINVAULT_*`, ...) and its data under
 - **LAN-only.** A Traefik `ipAllowList` middleware limits access to the home
   subnet (`192.168.200.0/24`). Reach it from outside via WireGuard, or widen
   `sourcerange` in `docker-compose.yml`.
-- **Home Assistant.** Not integrated on purpose for now. Ready when needed:
+- **Home Assistant.** One-tap pee / poop from native phone buttons (Android
+  Quick Settings tile, iOS Control Center / Action button), per user, through
+  HA: see `home_automation/home_assistant/config/packages/pets/README.md`.
+  Other options, not wired yet:
   - Read: its calendar feed (Settings → Calendar, a personal ICS URL) works with
     the *Remote Calendar* integration (vet visits, reminders).
   - Write: a Bearer-token API (create a write-only token in the app), e.g.
