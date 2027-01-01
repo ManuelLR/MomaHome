@@ -27,12 +27,12 @@ through the LAN route, as galley does.
   `context.user_id` tells who pressed. It's matched against the `user_id` of
   `person.manolo` / `person.monica` and that person's token is used, so the log
   is theirs in EinVault. Unknown user → nothing is logged.
-- **Feedback on failure:** if EinVault doesn't answer `201` (error, timeout or
-  down), a persistent notification "🐶 Fallo al registrar en EinVault" appears
-  in HA, one per person (`dog_bathroom_error_<person>`), so two failures don't
-  overwrite each other. That person's next successful log clears it. An unknown
-  user gets its own notice (`dog_bathroom_unknown_user`). Each success is
-  written to the logbook.
+- **Only failures are notified**, by **Telegram** (`script.telegram_notify`),
+  to whoever pressed the button: if EinVault doesn't answer `201` (error,
+  timeout or down), they get "🐶 No se ha guardado el registro de …" so they
+  can log it by hand. A success sends nothing (it goes to the logbook only),
+  and nobody else is told. An unknown HA user logs nothing and Manolo gets a
+  Telegram message about it.
 - **Double tap:** `dog_pee` / `dog_poop` are `mode: single`, so a second tap
   while the first call is still running is ignored (no duplicate log).
 - **Quick logs** (and not `POST /api/logs`) because the quick log already holds
@@ -107,10 +107,12 @@ makes it multi-user).
 - **Tested** on HA 2026.12.4 (the version in the Dockerfile) against a fake
   EinVault: each user reaches their own quick log with their own token (REST
   and websocket, as the Companion app calls it), an unknown user logs nothing,
-  and HTTP 500 and EinVault down both raise the failure notice.
+  and HTTP 500 and EinVault down both send the failure message to the person
+  who pressed.
 - **Timestamp** = when EinVault receives the call (quick-log `execute` without
-  `loggedAt`). Fine for one-tap use; if the phone is offline the app fails the
-  call rather than queuing it, so check the failure notification.
+  `loggedAt`). Fine for one-tap use. If the phone has no connection the call
+  never reaches HA, so there is no Telegram message either: nothing is logged
+  and nothing warns about it.
 - **Rate limit:** EinVault allows 30 API requests/min per client IP (HA's IP
   here), far above this use.
 - **Meals** are left out for now: they need more data (amount). A later step

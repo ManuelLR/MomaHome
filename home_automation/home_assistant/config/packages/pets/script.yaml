@@ -38,6 +38,8 @@
     alias: "Perro · registrar baño en EinVault"
     icon: mdi:dog-side
     # Two people may press at the same time; each run is independent.
+    # Failures are reported by Telegram through script.telegram_notify
+    # (packages/presence-detection-logic/script.yaml).
     mode: parallel
     fields:
       kind:
@@ -78,14 +80,15 @@
           - condition: template
             value_template: "{{ kind not in labels or person_slug not in known_people }}"
         then:
-          - action: persistent_notification.create
+          # Nobody to tell in particular: goes to Manolo, who runs HA.
+          - action: script.telegram_notify
             data:
-              notification_id: dog_bathroom_unknown_user
-              title: "🐶 No registrado en EinVault"
+              target_person: manolo
+              parse_mode: plain_text
               message: >-
-                No sé de quién es este registro (usuario `{{ user_id }}`,
-                tipo `{{ kind }}`). Pulsa el botón desde la app de Home
-                Assistant con tu propio usuario.
+                🐶 No registrado en EinVault: no sé de quién es el botón
+                (usuario de HA {{ user_id }}, tipo {{ kind }}). Hay que
+                pulsarlo desde la app de Home Assistant con el usuario propio.
           - stop: "Unknown user or kind"
             error: true
 
@@ -97,30 +100,29 @@
         # A timeout or connection error must still reach the failure branch.
         continue_on_error: true
 
+      # Success is silent. Only a failure is sent, by Telegram, to whoever
+      # pressed the button, so they can log it by hand.
       - if:
           - condition: template
             value_template: "{{ einvault_response is not defined or einvault_response.status != 201 }}"
         then:
-          - action: persistent_notification.create
+          - action: script.telegram_notify
             data:
-              notification_id: "dog_bathroom_error_{{ person_slug }}"
-              title: "🐶 Fallo al registrar en EinVault"
+              target_person: "{{ person_slug }}"
+              # Plain text: EinVault's error body may break Markdown parsing.
+              parse_mode: plain_text
               message: >-
-                No se ha guardado el registro de {{ label }} de
-                {{ person_slug | capitalize }} ({{ now().strftime('%H:%M') }}).
+                🐶 No se ha guardado el registro de {{ label }}
+                ({{ now().strftime('%H:%M') }}).
                 {% if einvault_response is defined -%}
-                HTTP {{ einvault_response.status }}: {{ einvault_response.content }}.
+                EinVault respondió HTTP {{ einvault_response.status }}: {{ einvault_response.content }}.
                 {%- else -%}
-                Sin respuesta (¿EinVault caído?).
+                EinVault no responde.
                 {%- endif %}
                 Apúntalo a mano en EinVault.
           - stop: "EinVault did not accept the log"
             error: true
 
-      # A success clears this person's previous failure notice (only theirs).
-      - action: persistent_notification.dismiss
-        data:
-          notification_id: "dog_bathroom_error_{{ person_slug }}"
       - action: logbook.log
         data:
           name: "Perro"
