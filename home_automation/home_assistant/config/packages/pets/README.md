@@ -45,7 +45,9 @@ through the LAN route, as galley does.
 ### 1. EinVault (each of us, with our own account)
 1. **Settings → Quick logs**: make sure there is a *Pipí* (bathroom → pee) and
    a *Caca* (bathroom → poop) quick log for the dog.
-2. **Settings → API tokens**: create a token, access **write-only** is enough.
+2. **Settings → API tokens**: create a token with access **Full access**. The
+   buttons only write, but reading logs (dog walks, coming next) needs full
+   access; this way the token is created once.
    Copy it (it is shown only once). If the option is missing, an admin enables
    API access for that user in Admin → Users → Manage.
 3. Get the quick-log ids with that token, from the LAN:
