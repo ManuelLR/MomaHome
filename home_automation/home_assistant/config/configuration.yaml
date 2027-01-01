@@ -127,6 +127,9 @@ zha:
 # Netdata monitoring (server + router)
 rest: !include_dir_merge_list __auto_generated-config/rest/
 
+# Outgoing HTTP calls (EinVault dog bathroom logs)
+rest_command: !include_dir_merge_named __auto_generated-config/rest_command/
+
 # SAIH Guadalquivir river levels and reservoirs
 command_line: !include_dir_merge_list __auto_generated-config/command_line/
 

@@ -1,0 +1,129 @@
+# script:
+  ##
+  # One-tap dog bathroom logs -> EinVault (pets/).
+  #
+  # script.dog_pee / script.dog_poop are what the phone buttons run
+  # (Android Quick Settings tile, iOS Control Center / Action button / widget,
+  # dashboard button). They need no fields, so they map 1:1 to a native button.
+  #
+  # Multi-user: the Companion app calls HA with the logged-in user's token, so
+  # `context.user_id` says who pressed. We map it to the person whose
+  # `user_id` matches (person.manolo / person.monica, see
+  # packages/presence-detection-logic/person/person.yaml) and run THAT person's
+  # rest_command, so the log is created with their EinVault token.
+  # The user id is resolved here and passed down, because a nested script call
+  # is not guaranteed to keep the caller's user in its context.
+  ##
+  dog_pee:
+    alias: "Perro · pipí"
+    icon: mdi:water
+    mode: single
+    sequence:
+      - action: script.dog_log_bathroom
+        data:
+          kind: pee
+          user_id: "{{ context.user_id }}"
+
+  dog_poop:
+    alias: "Perro · caca"
+    icon: mdi:emoticon-poop
+    mode: single
+    sequence:
+      - action: script.dog_log_bathroom
+        data:
+          kind: poop
+          user_id: "{{ context.user_id }}"
+
+  dog_log_bathroom:
+    alias: "Perro · registrar baño en EinVault"
+    icon: mdi:dog-side
+    # Two people may press at the same time; each run is independent.
+    # Failures are reported by Telegram through script.telegram_notify
+    # (packages/presence-detection-logic/script.yaml).
+    mode: parallel
+    fields:
+      kind:
+        name: "Tipo"
+        description: "pee o poop"
+        required: true
+        example: pee
+        selector:
+          select:
+            options:
+              - pee
+              - poop
+      user_id:
+        name: "Usuario"
+        description: "Id de usuario de HA de quien pulsa (lo rellenan dog_pee / dog_poop)"
+        required: true
+        selector:
+          text:
+    variables:
+      # Visible (Spanish) name of each kind; also the list of valid kinds.
+      labels:
+        pee: "pipí"
+        poop: "caca"
+      # HA user -> person slug (manolo / monica), via the person's `user_id`.
+      person_slug: >-
+        {{ states.person
+           | selectattr('attributes.user_id', 'eq', user_id)
+           | map(attribute='object_id')
+           | first | default('') }}
+      known_people:
+        - manolo
+        - monica
+    sequence:
+      # Unknown kind or user (e.g. run from Developer Tools with another
+      # account, or a person without user_id): log nothing rather than
+      # logging it as someone else.
+      - if:
+          - condition: template
+            value_template: "{{ kind not in labels or person_slug not in known_people }}"
+        then:
+          # Nobody to tell in particular: goes to Manolo, who runs HA.
+          - action: script.telegram_notify
+            data:
+              target_person: manolo
+              parse_mode: plain_text
+              message: >-
+                🐶 No registrado en EinVault: no sé de quién es el botón
+                (usuario de HA {{ user_id }}, tipo {{ kind }}). Hay que
+                pulsarlo desde la app de Home Assistant con el usuario propio.
+          - stop: "Unknown user or kind"
+            error: true
+
+      - variables:
+          label: "{{ labels[kind] }}"
+
+      - action: "rest_command.einvault_{{ kind }}_{{ person_slug }}"
+        response_variable: einvault_response
+        # A timeout or connection error must still reach the failure branch.
+        continue_on_error: true
+
+      # Success is silent. Only a failure is sent, by Telegram, to whoever
+      # pressed the button, so they can log it by hand.
+      - if:
+          - condition: template
+            value_template: "{{ einvault_response is not defined or einvault_response.status != 201 }}"
+        then:
+          - action: script.telegram_notify
+            data:
+              target_person: "{{ person_slug }}"
+              # Plain text: EinVault's error body may break Markdown parsing.
+              parse_mode: plain_text
+              message: >-
+                🐶 No se ha guardado el registro de {{ label }}
+                ({{ now().strftime('%H:%M') }}).
+                {% if einvault_response is defined -%}
+                EinVault respondió HTTP {{ einvault_response.status }}: {{ einvault_response.content }}.
+                {%- else -%}
+                EinVault no responde.
+                {%- endif %}
+                Apúntalo a mano en EinVault.
+          - stop: "EinVault did not accept the log"
+            error: true
+
+      - action: logbook.log
+        data:
+          name: "Perro"
+          message: "{{ person_slug | capitalize }} ha registrado {{ label }} en EinVault"

@@ -1,0 +1,41 @@
+# rest_command:
+  ##
+  # EinVault (pets/) - one-tap dog bathroom logs from Home Assistant.
+  #
+  # Each call runs one of the user's EinVault *quick logs*
+  # (POST /api/quick-logs/{id}/execute, no body): the quick log already knows
+  # the dog, the type (bathroom) and the subtype (pee / poop), and the Bearer
+  # token makes the entry belong to that person. So there is one command per
+  # person and action, and everything private (URL, quick-log id, token) stays
+  # in secrets.yaml. HA cannot template `!secret`, hence 4 commands and not 1.
+  #
+  # Don't call these directly: use script.dog_pee / script.dog_poop, which
+  # pick the command from whoever pressed the button. See ./README.md.
+  ##
+  einvault_pee_manolo:
+    url: !secret einvault_quicklog_pee_manolo_url
+    method: POST
+    headers:
+      authorization: !secret einvault_token_manolo
+    timeout: 15
+
+  einvault_poop_manolo:
+    url: !secret einvault_quicklog_poop_manolo_url
+    method: POST
+    headers:
+      authorization: !secret einvault_token_manolo
+    timeout: 15
+
+  einvault_pee_monica:
+    url: !secret einvault_quicklog_pee_monica_url
+    method: POST
+    headers:
+      authorization: !secret einvault_token_monica
+    timeout: 15
+
+  einvault_poop_monica:
+    url: !secret einvault_quicklog_poop_monica_url
+    method: POST
+    headers:
+      authorization: !secret einvault_token_monica
+    timeout: 15
