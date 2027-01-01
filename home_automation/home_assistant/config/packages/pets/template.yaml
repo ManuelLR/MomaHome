@@ -1,0 +1,62 @@
+# template:
+  ##
+  # Last outing of each person, from the CORRECTED presence states
+  # (sensor.<person>_status, packages/presence-detection-logic), not from the
+  # raw person entities: those sometimes flap, the corrected states don't.
+  #
+  #   left_at    = when the status went to 'Just Left'
+  #   arrived_at = when it went to 'Just Arrived' (cleared on the next 'Just Left')
+  #
+  # Trigger-based, so the attributes survive restarts and reloads, and
+  # unknown/unavailable transitions are ignored. Used by automation.yaml to ask
+  # about a dog walk once the person is 'Home'.
+  ##
+  - trigger:
+      - trigger: state
+        id: left
+        entity_id: sensor.manolo_status
+        to: Just Left
+        not_from: &not_unknown
+          - unknown
+          - unavailable
+      - trigger: state
+        id: arrived
+        entity_id: sensor.manolo_status
+        to: Just Arrived
+        not_from: *not_unknown
+    sensor:
+      - name: "Manolo · última salida"
+        unique_id: manolo_last_outing
+        default_entity_id: sensor.manolo_last_outing
+        icon: mdi:door-open
+        state: "{{ 'out' if trigger.id == 'left' else 'back' }}"
+        attributes:
+          left_at: >-
+            {{ trigger.to_state.last_changed.isoformat() if trigger.id == 'left'
+               else this.attributes.left_at | default(none) }}
+          arrived_at: >-
+            {{ trigger.to_state.last_changed.isoformat() if trigger.id == 'arrived' else none }}
+
+  - trigger:
+      - trigger: state
+        id: left
+        entity_id: sensor.monica_status
+        to: Just Left
+        not_from: *not_unknown
+      - trigger: state
+        id: arrived
+        entity_id: sensor.monica_status
+        to: Just Arrived
+        not_from: *not_unknown
+    sensor:
+      - name: "Monica · última salida"
+        unique_id: monica_last_outing
+        default_entity_id: sensor.monica_last_outing
+        icon: mdi:door-open
+        state: "{{ 'out' if trigger.id == 'left' else 'back' }}"
+        attributes:
+          left_at: >-
+            {{ trigger.to_state.last_changed.isoformat() if trigger.id == 'left'
+               else this.attributes.left_at | default(none) }}
+          arrived_at: >-
+            {{ trigger.to_state.last_changed.isoformat() if trigger.id == 'arrived' else none }}
