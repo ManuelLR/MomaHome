@@ -41,6 +41,7 @@
     mode: parallel
     fields:
       kind:
+        name: "Tipo"
         description: "pee o poop"
         required: true
         example: pee
@@ -50,64 +51,77 @@
               - pee
               - poop
       user_id:
-        description: "HA user id de quien pulsa (lo rellenan dog_pee / dog_poop)"
+        name: "Usuario"
+        description: "Id de usuario de HA de quien pulsa (lo rellenan dog_pee / dog_poop)"
         required: true
+        selector:
+          text:
     variables:
-      who: >-
+      # Visible (Spanish) name of each kind; also the list of valid kinds.
+      labels:
+        pee: "pipí"
+        poop: "caca"
+      # HA user -> person slug (manolo / monica), via the person's `user_id`.
+      person_slug: >-
         {{ states.person
            | selectattr('attributes.user_id', 'eq', user_id)
            | map(attribute='object_id')
            | first | default('') }}
-      command: "rest_command.einvault_{{ kind }}_{{ who }}"
-      label: "{{ 'pipí' if kind == 'pee' else 'caca' }}"
+      known_people:
+        - manolo
+        - monica
     sequence:
-      # Unknown user (e.g. run from Developer Tools as another account, or a
-      # person without user_id): say so instead of logging it as someone else.
+      # Unknown kind or user (e.g. run from Developer Tools with another
+      # account, or a person without user_id): log nothing rather than
+      # logging it as someone else.
       - if:
           - condition: template
-            value_template: "{{ kind not in ['pee', 'poop'] or who not in ['manolo', 'monica'] }}"
+            value_template: "{{ kind not in labels or person_slug not in known_people }}"
         then:
           - action: persistent_notification.create
             data:
-              notification_id: dog_bathroom_error
+              notification_id: dog_bathroom_unknown_user
               title: "🐶 No registrado en EinVault"
               message: >-
-                No sé a quién asignar el {{ label }} (user_id
-                `{{ user_id }}`, tipo `{{ kind }}`). Pulsa el botón desde la
-                app de Home Assistant con tu usuario.
+                No sé de quién es este registro (usuario `{{ user_id }}`,
+                tipo `{{ kind }}`). Pulsa el botón desde la app de Home
+                Assistant con tu propio usuario.
           - stop: "Unknown user or kind"
             error: true
 
-      - action: "{{ command }}"
-        response_variable: response
+      - variables:
+          label: "{{ labels[kind] }}"
+
+      - action: "rest_command.einvault_{{ kind }}_{{ person_slug }}"
+        response_variable: einvault_response
+        # A timeout or connection error must still reach the failure branch.
         continue_on_error: true
 
       - if:
           - condition: template
-            value_template: "{{ response is not defined or response.status | default(0) != 201 }}"
+            value_template: "{{ einvault_response is not defined or einvault_response.status != 201 }}"
         then:
           - action: persistent_notification.create
             data:
-              notification_id: dog_bathroom_error
+              notification_id: "dog_bathroom_error_{{ person_slug }}"
               title: "🐶 Fallo al registrar en EinVault"
               message: >-
-                {{ label | capitalize }} de {{ who | capitalize }} NO
-                guardado ({{ now().strftime('%H:%M') }}).
-                {% if response is defined %}HTTP {{ response.status }}: {{ response.content }}{% else %}Sin respuesta (¿EinVault caído?){% endif %}.
+                No se ha guardado el registro de {{ label }} de
+                {{ person_slug | capitalize }} ({{ now().strftime('%H:%M') }}).
+                {% if einvault_response is defined -%}
+                HTTP {{ einvault_response.status }}: {{ einvault_response.content }}.
+                {%- else -%}
+                Sin respuesta (¿EinVault caído?).
+                {%- endif %}
                 Apúntalo a mano en EinVault.
           - stop: "EinVault did not accept the log"
             error: true
 
-      - action: input_datetime.set_datetime
-        target:
-          entity_id: "{{ 'input_datetime.dog_last_pee' if kind == 'pee' else 'input_datetime.dog_last_poop' }}"
-        data:
-          datetime: "{{ now().strftime('%Y-%m-%d %H:%M:%S') }}"
+      # A success clears this person's previous failure notice (only theirs).
       - action: persistent_notification.dismiss
         data:
-          notification_id: dog_bathroom_error
+          notification_id: "dog_bathroom_error_{{ person_slug }}"
       - action: logbook.log
         data:
           name: "Perro"
-          message: "{{ label }} registrado en EinVault por {{ who | capitalize }}"
-          entity_id: "{{ 'input_datetime.dog_last_pee' if kind == 'pee' else 'input_datetime.dog_last_poop' }}"
+          message: "{{ person_slug | capitalize }} ha registrado {{ label }} en EinVault"

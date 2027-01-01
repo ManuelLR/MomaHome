@@ -22,15 +22,19 @@ through the LAN route, as galley does.
 |------|--------|----------|
 | `script.yaml` | `script` | `script.dog_pee`, `script.dog_poop` (the buttons), `script.dog_log_bathroom` (the logic) |
 | `rest_command.yaml` | `rest_command` | `einvault_{pee,poop}_{manolo,monica}` |
-| `input_datetime.yaml` | `input_datetime` | `input_datetime.dog_last_pee`, `input_datetime.dog_last_poop` |
 
 - **Multi-user:** the Companion app calls HA with the logged-in HA user, so
   `context.user_id` tells who pressed. It's matched against the `user_id` of
   `person.manolo` / `person.monica` and that person's token is used, so the log
   is theirs in EinVault. Unknown user → nothing is logged.
-- **Feedback on failure:** if EinVault doesn't answer `201`, a persistent
-  notification "🐶 Fallo al registrar en EinVault" appears in HA (it is
-  dismissed on the next successful log). Each success goes to the logbook.
+- **Feedback on failure:** if EinVault doesn't answer `201` (error, timeout or
+  down), a persistent notification "🐶 Fallo al registrar en EinVault" appears
+  in HA, one per person (`dog_bathroom_error_<person>`), so two failures don't
+  overwrite each other. That person's next successful log clears it. An unknown
+  user gets its own notice (`dog_bathroom_unknown_user`). Each success is
+  written to the logbook.
+- **Double tap:** `dog_pee` / `dog_poop` are `mode: single`, so a second tap
+  while the first call is still running is ignored (no duplicate log).
 - **Quick logs** (and not `POST /api/logs`) because the quick log already holds
   the dog, type and subtype, so no companion id or payload lives in git and the
   call has no body. HA can't template `!secret`, hence one command per person
@@ -68,7 +72,7 @@ einvault_token_monica: "Bearer <token>"
 The token goes **with** the `Bearer ` prefix (it's the whole header value).
 
 ### 3. Restart and test
-Symlinks under `__auto_generated-config/{rest_command,script,input_datetime}/pets.yaml`
+Symlinks under `__auto_generated-config/{rest_command,script}/pets.yaml`
 are already committed (or regenerate with `scripts/HA_generate_real_config.sh`).
 Check config, restart HA, then run `script.dog_pee` **from the Companion app
 logged in as yourself** (e.g. a dashboard button) and check the entry in
@@ -100,6 +104,10 @@ makes it multi-user).
 - Optional: a Home/Lock Screen **widget**, or **Apple Watch** actions.
 
 ## Notes
+- **Tested** on HA 2026.12.4 (the version in the Dockerfile) against a fake
+  EinVault: each user reaches their own quick log with their own token (REST
+  and websocket, as the Companion app calls it), an unknown user logs nothing,
+  and HTTP 500 and EinVault down both raise the failure notice.
 - **Timestamp** = when EinVault receives the call (quick-log `execute` without
   `loggedAt`). Fine for one-tap use; if the phone is offline the app fails the
   call rather than queuing it, so check the failure notification.
