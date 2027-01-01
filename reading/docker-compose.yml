@@ -127,7 +127,7 @@ services:
       - "traefik.http.routers.miniflux.tls.domains[0].sans=${EXTERNAL_WILDCARD_DOMAIN}"
 
   calibre-web:
-    image: ghcr.io/crocodilestick/calibre-web-automated:v4.0.8
+    image: ghcr.io/crocodilestick/calibre-web-automated:v5.0.0
     restart: unless-stopped
     environment:
       - PUID=1000
