@@ -4,8 +4,8 @@ One-tap **pee / poop** logs for the dog from a native phone button, for both of
 us (Android + iOS), so logging doesn't mean opening the web while walking.
 
 ```
-native button (HA Companion app) ─► script.perro_pipi / script.perro_caca
-   ─► script.perro_registrar_bano (who pressed? context.user_id → person)
+native button (HA Companion app) ─► script.dog_pee / script.dog_poop
+   ─► script.dog_log_bathroom (who pressed? context.user_id → person)
    ─► rest_command.einvault_<pee|poop>_<manolo|monica>
    ─► EinVault  POST /api/quick-logs/<id>/execute   (that person's token)
 ```
@@ -20,9 +20,9 @@ through the LAN route, as galley does.
 
 | File | Domain | Entities |
 |------|--------|----------|
-| `script.yaml` | `script` | `script.perro_pipi`, `script.perro_caca` (the buttons), `script.perro_registrar_bano` (the logic) |
+| `script.yaml` | `script` | `script.dog_pee`, `script.dog_poop` (the buttons), `script.dog_log_bathroom` (the logic) |
 | `rest_command.yaml` | `rest_command` | `einvault_{pee,poop}_{manolo,monica}` |
-| `input_datetime.yaml` | `input_datetime` | `input_datetime.perro_ultimo_pipi`, `input_datetime.perro_ultima_caca` |
+| `input_datetime.yaml` | `input_datetime` | `input_datetime.dog_last_pee`, `input_datetime.dog_last_poop` |
 
 - **Multi-user:** the Companion app calls HA with the logged-in HA user, so
   `context.user_id` tells who pressed. It's matched against the `user_id` of
@@ -70,7 +70,7 @@ The token goes **with** the `Bearer ` prefix (it's the whole header value).
 ### 3. Restart and test
 Symlinks under `__auto_generated-config/{rest_command,script,input_datetime}/pets.yaml`
 are already committed (or regenerate with `scripts/HA_generate_real_config.sh`).
-Check config, restart HA, then run `script.perro_pipi` **from the Companion app
+Check config, restart HA, then run `script.dog_pee` **from the Companion app
 logged in as yourself** (e.g. a dashboard button) and check the entry in
 EinVault. Running it from Developer Tools works too, as long as you're logged
 in with your own user.
@@ -83,15 +83,15 @@ makes it multi-user).
 ### Android (HA Companion app)
 - **Quick Settings tile** (the pull-down panel, next to Bluetooth): Settings →
   Companion app → **Manage tiles** → pick a free tile → entity
-  `script.perro_pipi`, label "Pipí", icon `mdi:water`. Repeat with
-  `script.perro_caca`. Then edit the Quick Settings panel on the phone and drag
+  `script.dog_pee`, label "Pipí", icon `mdi:water`. Repeat with
+  `script.dog_poop`. Then edit the Quick Settings panel on the phone and drag
   both tiles in. Turn on the tile's vibrate option, if offered, to feel that it
   was sent.
 - Optional: a home-screen **entity/button widget**, or a **Wear OS** tile.
 
 ### iOS (HA Companion app)
 - **Control Center** (iOS 18+): edit Control Center → add control → *Home
-  Assistant* → **Script** → `script.perro_pipi`; again for `script.perro_caca`.
+  Assistant* → **Script** → `script.dog_pee`; again for `script.dog_poop`.
   The same controls can go on the **Lock Screen** (bottom buttons) and on the
   **Action button** (iPhone 15 Pro and later: Settings → Action Button →
   Controls).

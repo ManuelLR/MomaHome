@@ -9,7 +9,7 @@
   # person and action, and everything private (URL, quick-log id, token) stays
   # in secrets.yaml. HA cannot template `!secret`, hence 4 commands and not 1.
   #
-  # Don't call these directly: use script.perro_pipi / script.perro_caca, which
+  # Don't call these directly: use script.dog_pee / script.dog_poop, which
   # pick the command from whoever pressed the button. See ./README.md.
   ##
   einvault_pee_manolo:
