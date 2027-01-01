@@ -1,0 +1,230 @@
+# automation:
+  ##
+  # Dog walks, inferred from pee/poop logs.
+  #
+  # When a person's CORRECTED status goes 'Just Arrived' -> 'Home' (so ~10 min
+  # after arriving, and only if they really stayed), look in EinVault for
+  # pee/poop logs between their 'Just Left' and 'Just Arrived'
+  # (sensor.<person>_last_outing, template.yaml). If there are any, the dog was
+  # out with them: ask that person by Telegram. "Sí" creates the walk in
+  # EinVault (start = 'Just Left', duration = until 'Just Arrived'), with the
+  # token of whoever answered.
+  #
+  # Walks without any pee/poop logged are missed on purpose (no question).
+  # EinVault doesn't say who made a log, so if both were out at that time both
+  # are asked. The walk's reference (its first pee/poop log id) goes in the
+  # walk's note, and a second "Sí" finds it and logs nothing: one walk only.
+  ##
+  - alias: AUT-Dog walk ask after coming home
+    id: aut_dog_walk_ask
+    mode: parallel
+    triggers:
+      - trigger: state
+        entity_id:
+          - sensor.manolo_status
+          - sensor.monica_status
+        from: Just Arrived
+        to: Home
+    variables:
+      dog_name: Tofu
+      einvault_url: !secret einvault_url
+      dog_id: !secret einvault_dog_id
+      # Longer outings are not walks (work, errands...): don't ask.
+      max_walk_minutes: 180
+      # A pee/poop pressed right after arriving still belongs to the walk.
+      late_log_minutes: 5
+      person_slug: "{{ trigger.entity_id | replace('sensor.', '') | replace('_status', '') }}"
+      outing_entity: "sensor.{{ person_slug }}_last_outing"
+      left_at: "{{ state_attr(outing_entity, 'left_at') }}"
+      arrived_at: "{{ state_attr(outing_entity, 'arrived_at') }}"
+    conditions:
+      # A full outing of THIS return: left, then arrived less than 30 min ago.
+      - condition: template
+        value_template: >-
+          {{ left_at and arrived_at
+             and as_datetime(left_at) < as_datetime(arrived_at)
+             and now() - as_datetime(arrived_at) < timedelta(minutes=30)
+             and as_datetime(arrived_at) - as_datetime(left_at) <= timedelta(minutes=max_walk_minutes) }}
+    actions:
+      - action: "rest_command.einvault_logs_{{ person_slug }}"
+        data:
+          einvault_url: "{{ einvault_url }}"
+          dog_id: "{{ dog_id }}"
+        response_variable: logs
+        continue_on_error: true
+      - if:
+          - condition: template
+            value_template: "{{ logs is not defined or logs.status != 200 }}"
+        then:
+          - action: system_log.write
+            data:
+              logger: homeassistant.components.automation.aut_dog_walk_ask
+              level: warning
+              message: >-
+                Dog walk check for {{ person_slug }}: EinVault logs not available
+                ({{ logs.status if logs is defined else 'no answer' }}).
+          - stop: "EinVault logs not available"
+
+      - variables:
+          # Script variables are stored as text, so the window is built here.
+          bathroom: >-
+            {% set start = as_datetime(left_at) %}
+            {% set end = as_datetime(arrived_at) + timedelta(minutes=late_log_minutes) %}
+            {% set ns = namespace(items=[]) %}
+            {% for e in logs.content.events | default([]) if e.type == 'bathroom' %}
+              {% set at = as_datetime(e.loggedAt) %}
+              {% if at is not none and start <= at <= end %}
+                {% set ns.items = ns.items + [e] %}
+              {% endif %}
+            {% endfor %}
+            {{ ns.items }}
+          pees: "{{ bathroom | selectattr('subtypes') | selectattr('subtypes', 'contains', 'pee') | list | length }}"
+          poops: "{{ bathroom | selectattr('subtypes') | selectattr('subtypes', 'contains', 'poop') | list | length }}"
+      - condition: template
+        value_template: "{{ bathroom | length > 0 }}"
+
+      - variables:
+          duration_minutes: >-
+            {{ [((as_datetime(arrived_at) - as_datetime(left_at)).total_seconds() / 60)
+                | round(0, 'ceil') | int, 1] | max }}
+          # Same for both people if they were out together: one walk only.
+          walk_key: "{{ (bathroom | map(attribute='id') | sort | first) }}"
+          summary: >-
+            {% set parts = [] %}
+            {% if pees | int == 1 %}{% set parts = parts + ['pipí'] %}
+            {% elif pees | int > 1 %}{% set parts = parts + [pees ~ ' pipís'] %}{% endif %}
+            {% if poops | int == 1 %}{% set parts = parts + ['caca'] %}
+            {% elif poops | int > 1 %}{% set parts = parts + [poops ~ ' cacas'] %}{% endif %}
+            {{ parts | join(' y ') }}
+      - action: script.telegram_notify
+        data:
+          target_person: "{{ person_slug }}"
+          parse_mode: plain_text
+          message: >-
+            🐶 ¿{{ dog_name }} ha salido a pasear contigo?
+            {{ as_timestamp(left_at) | timestamp_custom('%H:%M') }}–{{ as_timestamp(arrived_at) | timestamp_custom('%H:%M') }}
+            ({{ duration_minutes }} min). Registrado en ese rato: {{ summary }}.
+          # Callback data (max 64 bytes): start (epoch), minutes, walk key.
+          inline_keyboard:
+            - "✅ Sí:/dog_walk {{ as_timestamp(left_at) | int }} {{ duration_minutes }} {{ walk_key }}, ❌ No:/dog_walk_no"
+
+  ##
+  # Answer to the walk question (buttons from the automation above).
+  ##
+  - alias: AUT-Dog walk answer
+    id: aut_dog_walk_answer
+    mode: queued
+    triggers:
+      - trigger: event
+        id: "yes"
+        event_type: telegram_callback
+        event_data:
+          command: /dog_walk
+      - trigger: event
+        id: "no"
+        event_type: telegram_callback
+        event_data:
+          command: /dog_walk_no
+    variables:
+      dog_name: Tofu
+      einvault_url: !secret einvault_url
+      dog_id: !secret einvault_dog_id
+      # Telegram user -> person (same ids as script.telegram_notify)
+      telegram_users:
+        manolo: !secret telegram_userid_manolo
+        monica: !secret telegram_userid_monica
+      person_slug: >-
+        {% set ns = namespace(slug='') %}
+        {% for slug, uid in telegram_users.items() if uid | int == trigger.event.data.user_id | int %}
+          {% set ns.slug = slug %}
+        {% endfor %}
+        {{ ns.slug }}
+      # Plain fields only: the event carries python-telegram-bot objects.
+      chat_id: "{{ trigger.event.data.chat_id }}"
+      message_id: "{{ trigger.event.data.message.message_id if trigger.event.data.message is not none else 0 }}"
+      original_text: "{{ trigger.event.data.message.text if trigger.event.data.message is not none else '' }}"
+      args: "{{ trigger.event.data.args | default([]) }}"
+    actions:
+      - action: telegram_bot.answer_callback_query
+        continue_on_error: true
+        data:
+          callback_query_id: "{{ trigger.event.data.id }}"
+          message: "👍"
+
+      - if:
+          - condition: trigger
+            id: "no"
+        then:
+          - action: script.telegram_edit_message
+            continue_on_error: true
+            data:
+              chat_id: "{{ chat_id }}"
+              message_id: "{{ message_id }}"
+              message: "{{ original_text }}\n\n❌ Sin paseo"
+          - stop: "No walk"
+
+      - if:
+          - condition: template
+            value_template: "{{ person_slug == '' or args | length != 3 }}"
+        then:
+          - action: script.telegram_edit_message
+            continue_on_error: true
+            data:
+              chat_id: "{{ chat_id }}"
+              message_id: "{{ message_id }}"
+              message: "{{ original_text }}\n\n⚠️ No sé quién ha respondido o el botón está mal formado: paseo no registrado."
+          - stop: "Unknown Telegram user or bad callback"
+            error: true
+
+      # EinVault's idempotency key is per user, so it doesn't stop the OTHER
+      # person from logging the same walk. The walk's reference goes in its
+      # note, and an existing walk with it means "already logged".
+      - variables:
+          walk_ref: "ref {{ args[2] }}"
+      - action: "rest_command.einvault_logs_{{ person_slug }}"
+        data:
+          einvault_url: "{{ einvault_url }}"
+          dog_id: "{{ dog_id }}"
+        response_variable: recent
+        continue_on_error: true
+      - if:
+          - condition: template
+            value_template: >-
+              {{ recent is defined and recent.status == 200
+                 and recent.content.events | default([])
+                     | selectattr('type', 'eq', 'walk')
+                     | selectattr('notes')
+                     | selectattr('notes', 'search', walk_ref)
+                     | list | length > 0 }}
+        then:
+          - action: script.telegram_edit_message
+            continue_on_error: true
+            data:
+              chat_id: "{{ chat_id }}"
+              message_id: "{{ message_id }}"
+              message: "{{ original_text }}\n\n✅ Este paseo ya estaba registrado"
+          - stop: "Walk already logged"
+
+      - action: "rest_command.einvault_walk_{{ person_slug }}"
+        data:
+          einvault_url: "{{ einvault_url }}"
+          dog_id: "{{ dog_id }}"
+          logged_at: "{{ (args[0] | int | as_datetime | as_local).isoformat() }}"
+          duration_minutes: "{{ args[1] | int }}"
+          idempotency_key: "dog-walk-{{ args[2] }}"
+          notes: "Registrado desde Home Assistant ({{ walk_ref }})"
+        response_variable: walk
+        continue_on_error: true
+
+      - variables:
+          result: >-
+            {% if walk is defined and walk.status == 201 %}✅ Paseo de {{ args[1] }} min registrado por {{ person_slug | capitalize }}
+            {%- elif walk is defined and walk.status == 409 %}✅ Este paseo ya estaba registrado
+            {%- elif walk is defined %}⚠️ EinVault respondió HTTP {{ walk.status }}: {{ walk.content }}. Regístralo a mano.
+            {%- else %}⚠️ EinVault no responde. Regístralo a mano.{% endif %}
+      - action: script.telegram_edit_message
+        continue_on_error: true
+        data:
+          chat_id: "{{ chat_id }}"
+          message_id: "{{ message_id }}"
+          message: "{{ original_text }}\n\n{{ result }}"

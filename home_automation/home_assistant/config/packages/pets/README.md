@@ -21,7 +21,9 @@ through the LAN route, as galley does.
 | File | Domain | Entities |
 |------|--------|----------|
 | `script.yaml` | `script` | `script.dog_pee`, `script.dog_poop` (the buttons), `script.dog_log_bathroom` (the logic) |
-| `rest_command.yaml` | `rest_command` | `einvault_{pee,poop}_{manolo,monica}` |
+| `rest_command.yaml` | `rest_command` | `einvault_{pee,poop}_{manolo,monica}`; walks: `einvault_logs_*`, `einvault_walk_*` |
+| `template.yaml` | `template` | `sensor.manolo_last_outing`, `sensor.monica_last_outing` (walks) |
+| `automation.yaml` | `automation` | `aut_dog_walk_ask`, `aut_dog_walk_answer` (walks) |
 
 - **Multi-user:** the Companion app calls HA with the logged-in HA user, so
   `context.user_id` tells who pressed. It's matched against the `user_id` of
@@ -105,9 +107,52 @@ makes it multi-user).
   assign it to the Action button or Back Tap.
 - Optional: a Home/Lock Screen **widget**, or **Apple Watch** actions.
 
+## Dog walks (inferred from pee/poop)
+
+If the dog peed or pooped while someone was out, it was out with them, so:
+
+1. `sensor.<person>_last_outing` keeps when the person's **corrected status**
+   (`sensor.<person>_status`) went to *Just Left* and to *Just Arrived*. The raw
+   `person.*` entities are not used: they sometimes flap.
+2. When the status goes *Just Arrived* → *Home* (about 10 min after arriving,
+   so a quick pop-in and out never asks), HA reads the dog's recent EinVault
+   logs with that person's token and keeps the pee/poop logged between
+   *Just Left* and *Just Arrived* (+5 min for a log pressed at the door).
+3. If there is any, that person gets a Telegram message:
+   "🐶 ¿Tofu ha salido a pasear contigo? 10:05–10:40 (35 min). Registrado en
+   ese rato: pipí y 2 cacas." with **✅ Sí** / **❌ No**.
+4. **Sí** creates a walk in EinVault with the answerer's token: start = *Just
+   Left*, duration = until *Just Arrived*, note "Registrado desde Home
+   Assistant (ref …)". The message is edited with the result (buttons removed).
+   EinVault's weekly "Activity time" chart then shows the time out.
+
+Rules and limits:
+- Outings longer than **180 min** don't ask (work, errands); walks with **no
+  pee/poop logged** are missed. Both on purpose; a collar tracker will do better.
+- EinVault's API doesn't say who made a log, so if both were out at that time
+  both are asked. The walk's note carries a reference (its first pee/poop log
+  id); a later "Sí" finds it and logs nothing, so two "Sí" create **one** walk
+  (the second reads "ya estaba registrado"). EinVault's `Idempotency-Key` is
+  also sent, but it is per user, so on its own it only stops a double tap.
+- Coming back and leaving again before *Home* starts a new outing at the new
+  *Just Left*: logs from the first part are not counted.
+- If EinVault can't be read, nothing is asked and a warning goes to the HA log.
+- A restart that sets the status straight to *Home* (no *Just Arrived*) asks
+  nothing for that outing.
+
+Setup (on top of the buttons' setup above): tokens with **Full access** (needed
+to read logs), and in `secrets.yaml`:
+
+```yaml
+einvault_url: https://<einvault-domain>       # no trailing slash
+einvault_dog_id: <id from GET /api/companions>
+```
+
 ## Notes
-- **Tested** on HA 2026.12.4 (the version in the Dockerfile) against a fake
-  EinVault: each user reaches their own quick log with their own token (REST
+- **Tested** on HA 2026.12.4 (the version in the Dockerfile). Walks: against a
+  real EinVault 1.20.0 with the real presence states and Telegram scripts (a
+  fake `telegram_bot` recorded the messages). Buttons: against the real
+  EinVault (each log stored under whoever pressed) and a fake one: each user reaches their own quick log with their own token (REST
   and websocket, as the Companion app calls it), an unknown user logs nothing,
   and HTTP 500 and EinVault down both send the failure message to the person
   who pressed.

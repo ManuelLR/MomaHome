@@ -39,3 +39,61 @@
     headers:
       authorization: !secret einvault_token_monica
     timeout: 15
+
+  ##
+  # Dog walks (automation.yaml). The base URL and the dog's id come from
+  # secrets through the calling automation's variables (`einvault_url`,
+  # `dog_id`), so the URL can be a template. One command per person, because
+  # the token (a `!secret`) can't be templated. Tokens need **Full access**.
+  ##
+
+  # Recent logs of the dog, newest first (GET /api/logs).
+  einvault_logs_manolo:
+    url: "{{ einvault_url }}/api/logs?companionId={{ dog_id }}&limit=50"
+    method: GET
+    headers:
+      authorization: !secret einvault_token_manolo
+    timeout: 15
+
+  einvault_logs_monica:
+    url: "{{ einvault_url }}/api/logs?companionId={{ dog_id }}&limit=50"
+    method: GET
+    headers:
+      authorization: !secret einvault_token_monica
+    timeout: 15
+
+  # Create a walk (POST /api/logs). `idempotency_key` makes a repeated "Sí"
+  # (same walk) a no-op instead of a second walk.
+  einvault_walk_manolo:
+    url: "{{ einvault_url }}/api/logs"
+    method: POST
+    headers:
+      authorization: !secret einvault_token_manolo
+      idempotency-key: "{{ idempotency_key }}"
+    content_type: application/json
+    payload: >-
+      {{ {
+        'companionId': dog_id,
+        'type': 'walk',
+        'loggedAt': logged_at,
+        'durationMinutes': duration_minutes | int,
+        'notes': notes
+      } | to_json }}
+    timeout: 15
+
+  einvault_walk_monica:
+    url: "{{ einvault_url }}/api/logs"
+    method: POST
+    headers:
+      authorization: !secret einvault_token_monica
+      idempotency-key: "{{ idempotency_key }}"
+    content_type: application/json
+    payload: >-
+      {{ {
+        'companionId': dog_id,
+        'type': 'walk',
+        'loggedAt': logged_at,
+        'durationMinutes': duration_minutes | int,
+        'notes': notes
+      } | to_json }}
+    timeout: 15
